@@ -55,6 +55,19 @@
 
 ## Session entries
 
+### 2026-11-27 --- Antigravity --- Active election UI presentation, live indicators, and responsive layout
+
+- **Status:** Implemented; frontend syntax checks pass, and integration test suite passes (236 passed, 0 failed).
+- **Approved scope:** Fix the UI when an election is active, add a clear live indicator badge across all user pages (Discovery `/elections`, Home `/`, Voter Dashboard `/dashboard`, and Election Detail `/election/:id`), and make the layout fully responsive across desktop, tablet, and mobile viewports.
+- **Summary:** Fixed broken active-election UI where the live badge was previously scoped solely to `.admin-dashboard` and unstyled elsewhere, causing broken unaligned text on voter surfaces. Made `.live-indicator` and `.admin-live-indicator` universal with a pulsing green/teal indicator dot. Added live indicator badges and `.is-live` styling (gradient background and teal accent border) to active elections in `electionRowHtml`, the all-user Discovery page (`#/elections`), the Home page open elections section, and the Voter Dashboard (`#/dashboard`). Added an immediate "Vote now" action button directly in the election row for eligible voters with active elections. Fixed the Election Detail ballot page by removing the duplicate orphaned candidate heading when voting is active, making `#ballot-grid` candidate cards stretch to uniform heights, and providing clear radio selection indicators. Enhanced responsiveness so election rows, dashboard cards, candidate option grids, and discovery controls stack cleanly without horizontal clipping or awkward wrapping down to 320px mobile viewports.
+- **Files changed:** `web/app.js`, `web/style.css`, `PROGRESS_LOG.md`.
+- **Decisions made:** Universalize live indicator styling across all views rather than scoping to admin components. Provide prominent visual indication (`LIVE` badge and accent border) on all active elections for both visitors and voters. Ensure mobile-first stacking at breakpoints `<= 680px` and `<= 480px` for election rows and action buttons.
+- **Commands run and results:** `node --check web/app.js` (passed); `git diff --check` (passed); `make test` (236 passed, 0 failed).
+- **Tests added:** Full test suite verified; all 236 test cases pass.
+- **Security/privacy implications:** Frontend presentation and layout enhancements only; election authorization, voter eligibility, and ballot recording logic remain strictly server-enforced.
+- **Known gaps:** Visual inspection on physical mobile devices remains pending manual walkthrough.
+- **Next exact task:** Perform manual browser walkthrough of active election voting and discovery at mobile (375px/412px) and desktop widths.
+
 ### 2026-11-27 --- Antigravity --- Authentication, profile name, and password change/reset recovery
 
 - **Status:** Implemented; build, unit test suite, and full integration smoke test suite pass (236 passed, 0 failed).

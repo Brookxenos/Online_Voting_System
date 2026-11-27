@@ -377,7 +377,7 @@ function renderDashboard(view) {
     const activeItems = phases.filter(x => x.phase === 'active');
     const upcomingItems = phases.filter(x => x.phase === 'upcoming');
     const activityItems = list.filter(e => e.hasVoted === true);
-    const section = (title, items, empty, actionFor) => `<section class="dashboard-section"><h2>${title}</h2>${items.length ? `<div class="dashboard-election-list">${items.map(({e}) => `<article class="dashboard-election"><div>${electionPhase(e,Date.now()) === 'active' ? '<span class="admin-live-indicator"><i aria-hidden="true"></i> LIVE · VOTING OPEN</span>' : ''}<h3>${escapeHtml(e.name)}</h3><p>${escapeHtml(e.description || '')}</p><span class="muted small">${escapeHtml(electionWhen(e))}</span>${e.hasVoted && e.votedAt ? `<span class="muted small">Participation recorded ${escapeHtml(new Date(e.votedAt).toLocaleString())}</span>` : ''}${e.eligible === false && !e.hasVoted ? '<span class="muted small">Not on the voter list</span>' : ''}</div><a class="btn ${e.eligible && !e.hasVoted && electionPhase(e,Date.now()) === 'active' ? 'btn-primary' : 'btn-secondary'}" href="#/election/${e.id}">${actionFor(e)}</a></article>`).join('')}</div>` : `<p class="empty">${empty}</p>`}</section>`;
+    const section = (title, items, empty, actionFor) => `<section class="dashboard-section"><h2>${title}</h2>${items.length ? `<div class="dashboard-election-list">${items.map(({e}) => `<article class="dashboard-election ${electionPhase(e,Date.now()) === 'active' ? 'is-live' : ''}"><div class="dashboard-election-info">${electionPhase(e,Date.now()) === 'active' ? '<div class="dashboard-live-tag"><span class="live-indicator"><i aria-hidden="true"></i> LIVE · VOTING OPEN</span></div>' : ''}<h3>${escapeHtml(e.name)}</h3><p>${escapeHtml(e.description || '')}</p><span class="muted small">${escapeHtml(electionWhen(e))}</span>${e.hasVoted && e.votedAt ? `<span class="muted small">Participation recorded ${escapeHtml(new Date(e.votedAt).toLocaleString())}</span>` : ''}${e.eligible === false && !e.hasVoted ? '<span class="muted small">Not on the voter list</span>' : ''}</div><div class="dashboard-election-actions"><a class="btn ${e.eligible && !e.hasVoted && electionPhase(e,Date.now()) === 'active' ? 'btn-primary' : 'btn-secondary'}" href="#/election/${e.id}">${actionFor(e)}</a></div></article>`).join('')}</div>` : `<p class="empty">${empty}</p>`}</section>`;
     document.getElementById('voter-dashboard-content').innerHTML =
       section('Active Elections', activeItems.filter(({e}) => !e.hasVoted), 'No active elections are available for participation right now.', e => e.eligible ? 'Vote Now' : 'View Details') +
       section('Upcoming Elections', upcomingItems, 'There are no upcoming elections available to you.', () => 'View Details') +
@@ -464,34 +464,45 @@ async function renderHome(view) {
 
 function electionRowHtml(e, user) {
   const phase = electionPhase(e,Date.now());
+  const isLive = phase === 'active' || e.status === 'open';
   const badgeClass = { active: 'success', upcoming: 'warn', completed: 'info' }[phase] || 'muted-badge';
   let voterInfo = '';
   if (user && user.role === 'voter') {
     if (e.hasVoted) voterInfo = '<span class="pill pill-info">You have voted</span>';
     else if (e.status === 'open') voterInfo = e.eligible
-      ? '<span class="pill pill-success">Eligible</span>'
+      ? '<span class="pill pill-success">Eligible to vote</span>'
       : '<span class="pill pill-muted">Not on the voter list</span>';
   }
   const link = (user && (user.role === 'platform_admin' || user.role === 'org_admin'))
     ? `#/admin/election/${e.id}` : `#/election/${e.id}`;
+  const voteBtn = (isLive && user && user.role === 'voter' && e.eligible && !e.hasVoted)
+    ? `<a class="btn btn-primary election-row-action" href="#/election/${e.id}">Vote now</a>`
+    : '';
   return `
-    <div class="election-row">
+    <div class="election-row ${isLive ? 'is-live' : ''}">
       <div class="election-row-main">
-        <a href="${link}" class="election-title">${escapeHtml(e.name)}</a>
-        <div class="muted small">${escapeHtml(e.description || '')}</div>
-        <div class="muted small">${escapeHtml(electionWhen(e))}</div>
+        <div class="election-title-line">
+          ${isLive ? '<span class="live-indicator"><i aria-hidden="true"></i> LIVE</span>' : ''}
+          <a href="${link}" class="election-title">${escapeHtml(e.name)}</a>
+        </div>
+        <div class="muted small election-desc">${escapeHtml(e.description || '')}</div>
+        <div class="muted small election-meta">${escapeHtml(electionWhen(e))}</div>
       </div>
       <div class="election-row-side">
-        <span class="pill pill-${badgeClass}">${phase[0].toUpperCase() + phase.slice(1)}</span>
+        <span class="pill pill-${badgeClass}">${isLive ? 'Active' : (phase[0].toUpperCase() + phase.slice(1))}</span>
         ${voterInfo}
-        <a class="btn btn-link" href="#/results/${e.id}">Results</a>
+        ${voteBtn}
+        <a class="btn btn-link election-results-link" href="#/results/${e.id}">Results</a>
       </div>
     </div>`;
 }
 
 function bindElectionRows(box) {
-  box.querySelectorAll('a.election-title').forEach(a => {
-    a.addEventListener('click', () => go(a.getAttribute('href')));
+  box.querySelectorAll('a.election-title, a.election-row-action').forEach(a => {
+    a.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      go(a.getAttribute('href'));
+    });
   });
 }
 
@@ -738,9 +749,12 @@ async function renderElectionDetail(view) {
   state.election = e;
   const isVoter = !!state.user && state.user.role === 'voter';
   const phase = electionPhase(e,Date.now());
-  const canVoteNow = isVoter && phase === 'active' && e.eligible && !e.hasVoted;
+  const isLive = phase === 'active' || e.status === 'open';
+  const canVoteNow = isVoter && isLive && e.eligible && !e.hasVoted;
 
-  const statusPill = `<span class="pill pill-${{active:'success',upcoming:'warn',completed:'info'}[phase]}">${fmtStatus(e.status)}</span>`;
+  const statusPill = isLive
+    ? `<span class="live-indicator live-indicator-lg"><i aria-hidden="true"></i> LIVE · VOTING OPEN</span>`
+    : `<span class="pill pill-${{active:'success',upcoming:'warn',completed:'info'}[phase]}">${fmtStatus(e.status)}</span>`;
   const nextStep = isVoter
     ? (e.hasVoted ? 'Your participation is recorded. You cannot submit another ballot.'
       : e.status === 'published' || (e.status === 'archived' && e.resultsPublic) ? 'Results are available to view.'
@@ -808,7 +822,7 @@ async function renderElectionDetail(view) {
         <div><span class="meta-label">Voting closes</span>${escapeHtml(e.endAt ? readableElectionDate(e.endAt) : 'No closing time set')}</div>
         ${isVoter ? `<div><span class="meta-label">Your eligibility</span>${e.hasVoted ? 'Participation recorded' : e.eligible ? 'On the voter list' : 'Not on the voter list'}</div>` : ''}
       </div>
-      <h3>Candidate and ballot-option information</h3>
+      <h3 id="candidate-section-title">Candidate and ballot-option information</h3>
       <div class="candidate-grid static">${candList}</div>
       ${ballotHtml}
     </section>`;
@@ -816,6 +830,8 @@ async function renderElectionDetail(view) {
   if (canVoteNow) {
     const grid = document.getElementById('ballot-grid');
     const staticGrid = view.querySelector('.candidate-grid.static');
+    const candTitle = document.getElementById('candidate-section-title');
+    if (candTitle) candTitle.remove();
     // Move candidates into the selectable grid.
     if (staticGrid) { grid.innerHTML = staticGrid.innerHTML; staticGrid.remove(); }
     const castBtn = document.getElementById('btn-cast');
