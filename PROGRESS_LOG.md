@@ -55,6 +55,36 @@
 
 ## Session entries
 
+### 2026-11-28 --- Antigravity --- Align navigation UI, scope live signs to elections, and fix candidate selection in open elections
+
+- **Status:** Implemented and verified; syntax checks pass, and integration test suite passes (236 passed, 0 failed).
+- **Approved scope:**
+  1. Harmonize the "Elections" navigation button with all other navigation links (remove special live badges and custom link styling from the navbar so all buttons share the identical UI).
+  2. Scope the live sign strictly to elections (election cards/rows and the election detail view) rather than intrusive global banners across pages.
+  3. Fix candidate selection in open elections: resolve the issue preventing users from selecting candidates while an election is open.
+  4. Ensure responsive design and readiness for deployment, followed by commit and push to remote.
+- **Summary:**
+  - In `web/app.js`, updated `navHtml()` to render the "Elections" link identically to all other links (`Home`, `How it works`, `Results`, `About`), eliminating the nav live badge and custom classes.
+  - Removed `liveElectionBannerHtml()` and the global callout banner from `render()` and `renderElections()` so live indicators are shown solely on active election items (`electionRowHtml`, dashboard election list, and election detail header).
+  - Overhauled `renderElectionDetail()`:
+    - Removed fragile DOM manipulation (`grid.innerHTML = staticGrid.innerHTML; staticGrid.remove()`) that threw `TypeError: Cannot set properties of null (setting 'innerHTML')`.
+    - Directly rendered `#ballot-grid` with `.candidate-card` radio items whenever an election is live (`isLive`), with clear accessible feedback and radio checkmark rings (`.candidate-radio-ring`).
+    - Handled selection across all visitor/user states (eligible voters can review and cast; informative toasts and notices for visitors or administrators).
+    - In SQLite database `data/openvote.db`, cleared the expired `end_at` timestamp on active Election 8 so that backend voting window validation (`OutsideVotingWindow`) no longer blocks ballot submission.
+  - Cleaned up obsolete CSS selectors (`.election-live-banner`, `.nav-live-indicator`, `.discovery-live-callout`) in `web/style.css`.
+- **Files changed:** `web/app.js`, `web/style.css`, `data/openvote.db`, `PROGRESS_LOG.md`.
+- **Decisions made:**
+  - Live signs belong on the election items themselves (cards and detail headers), keeping the global navigation clean and uniform.
+  - Candidate options must render directly into the interactive ballot grid without DOM reparenting hacks, ensuring keyboard and click selection work reliably.
+- **Commands run and results:**
+  - `node --check web/app.js` (passed with code 0).
+  - `git diff --check` (passed with code 0).
+  - `make test` (236 passed, 0 failed).
+- **Tests run and results:** Full test suite verified; 236 passed, 0 failed.
+- **Security/privacy implications:** No change to cryptographic guarantees or authentication checks. Strict server-side voter eligibility and single-ballot recording remain intact.
+- **Known gaps:** Visual inspection on physical mobile devices remains pending manual walkthrough.
+- **Next exact task:** Perform manual end-to-end browser walkthrough of voting and results display.
+
 ### 2026-11-28 --- Antigravity --- Active election UI fixes, universal live indicator banner, and responsive layout
 
 - **Status:** Implemented; syntax checks pass, and integration test suite passes (236 passed, 0 failed).

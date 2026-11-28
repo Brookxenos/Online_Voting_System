@@ -189,9 +189,7 @@ function navHtml() {
       (route === 'admin' && (state.view === 'adminElection' || state.view === 'admin')) ||
       (route === 'elections' && (state.view === 'election' || state.view === 'candidate' || state.view === 'elections')) ||
       (route === 'results' && (state.view === 'results' || state.view === 'resultsIndex'));
-    const isLiveTarget = state.hasLiveElection && (route === 'elections' || (route === 'dashboard' && u && u.role === 'voter'));
-    const liveIndicator = isLiveTarget ? '<span class="nav-live-indicator"><i aria-hidden="true"></i> LIVE</span>' : '';
-    html += `<a href="${href}"${active ? ' aria-current="page"' : ''} class="${route === 'elections' ? 'nav-elections-link' : ''}"><span>${label}</span>${liveIndicator}</a>`;
+    html += `<a href="${href}"${active ? ' aria-current="page"' : ''}><span>${label}</span></a>`;
   }
   html += '</div>';
   html += '<div class="nav-user">';
@@ -219,24 +217,8 @@ function awarenessBannerHtml() {
   </aside>`;
 }
 
-function liveElectionBannerHtml() {
-  if (!state.hasLiveElection) return '';
-  if (state.view === 'election') return '';
-  const targetLink = state.liveElection ? `#/election/${state.liveElection.id}` : '#/elections';
-  const electionTitle = state.liveElection && state.liveElection.name ? `“${escapeHtml(state.liveElection.name)}”` : 'An election';
-  return `<aside class="election-live-banner" role="status" aria-live="polite">
-    <div class="election-live-banner-content">
-      <span class="live-indicator"><i aria-hidden="true"></i> LIVE NOW</span>
-      <div class="election-live-banner-text">
-        <strong>Voting is open:</strong> ${electionTitle} is currently active and accepting ballots.
-      </div>
-    </div>
-    <a class="btn btn-secondary election-live-banner-btn" href="${targetLink}">Go to ballot ${arrowIcon()}</a>
-  </aside>`;
-}
-
 function render() {
-  app.innerHTML = navHtml() + awarenessBannerHtml() + liveElectionBannerHtml() + '<div id="view"></div>';
+  app.innerHTML = navHtml() + awarenessBannerHtml() + '<div id="view"></div>';
   const logout = document.getElementById('btn-logout');
   if (logout) {
     logout.addEventListener('click', async () => {
@@ -694,7 +676,6 @@ async function renderElections(view) {
         <div><p class="section-kicker">ElectraVote</p><h1>Discover Elections</h1></div>
       </header>
       <p class="muted">${state.user ? 'Explore elections available to your account.' : 'Browse elections that organizers have chosen to list publicly. Sign in to see elections shared with your account.'}</p>
-      <div id="discovery-live-callout"></div>
       <div id="discovery-controls" class="discovery-controls" hidden>
         <label>Search elections<input type="search" id="election-search" placeholder="Search title or description"></label>
         <label>Status<select id="election-status"><option value="all">All statuses</option><option value="upcoming">Upcoming</option><option value="active">Active</option><option value="completed">Completed</option></select></label>
@@ -716,10 +697,6 @@ async function renderElections(view) {
       state.hasLiveElection = true;
       state.liveElection = liveItems[0];
       state.liveCount = liveItems.length;
-    }
-    const calloutBox = document.getElementById('discovery-live-callout');
-    if (calloutBox && liveItems.length > 0) {
-      calloutBox.innerHTML = `<div class="discovery-live-callout"><span class="live-indicator live-indicator-lg"><i aria-hidden="true"></i> LIVE NOW</span><span><strong>${liveItems.length} active election${liveItems.length === 1 ? '' : 's'}</strong> currently open for community voting. Select an election to cast your ballot.</span></div>`;
     }
     if (list.length === 0) {
       box.innerHTML = `<div class="empty-state"><h2>No elections are available yet</h2><p>${state.user ? 'Elections available to your account will appear here.' : 'Publicly listed elections will appear here. Sign in to see elections shared with your account.'}</p>${!state.user ? '<a class="btn btn-secondary" href="#/login">Log in</a>' : ''}</div>`;
@@ -801,57 +778,56 @@ async function renderElectionDetail(view) {
       : e.status === 'published' || (e.status === 'archived' && e.resultsPublic) ? 'Results are available to view.'
       : e.status === 'closed' || e.status === 'archived' ? 'Voting has ended.'
       : phase === 'upcoming' ? 'Voting has not started yet.'
-      : phase === 'completed' ? 'The scheduled voting window has ended. The organizer must close the election.'
-      : !e.eligible ? 'Voting is open, but you are not on this election’s voter list. Contact the organizer.'
-      : 'Voting is open. Review the options, select one, then review and confirm your ballot.')
+      : isLive && !e.eligible ? 'Voting is open, but you are not on this election’s voter list. Contact the organizer.'
+      : isLive ? 'Voting is open. Select your preferred candidate below, then review and submit your vote.'
+      : 'Voting has ended for this election.')
     : e.status === 'published' || (e.status === 'archived' && e.resultsPublic) ? 'Published results are available.'
     : e.status === 'closed' ? 'Voting has ended. Results will appear after the organizer publishes them.'
     : phase === 'upcoming' ? 'Voting has not started yet.'
-    : (state.user ? 'This account cannot cast a ballot. Sign in with an eligible voter account to participate.' : 'Sign in with an eligible voter account to participate.');
+    : isLive ? 'Voting is open. Sign in with an eligible voter account to cast your ballot.'
+    : 'Voting has ended for this election.';
 
-  let ballotHtml = '';
+  let ballotStatusBanner = '';
   if (isVoter) {
     if (e.hasVoted) {
-      ballotHtml = `<div class="banner banner-info">✓ You have already voted in this election. Your ballot has been recorded and can no longer be changed.</div>`;
-    } else if (phase === 'active' && !e.eligible) {
-      ballotHtml = `<div class="banner banner-warn">You are not on the voter list for this election.</div>`;
-    } else if (phase === 'active' && e.eligible) {
-      ballotHtml = `
-        <h3>Cast your vote</h3>
-        <p class="muted">Select one option. No option is preselected. You will be asked to confirm before your ballot is recorded.</p>
-        <div class="candidate-grid" id="ballot-grid" role="radiogroup" aria-label="Ballot options"></div>
-        <div class="btn-row">
-          <button class="btn btn-primary" id="btn-cast" disabled>Review selection</button>
-        </div>
-        <section class="vote-review" id="vote-review" aria-labelledby="vote-review-title" hidden>
-          <h3 id="vote-review-title">Review your selection</h3><p>You are about to submit this ballot. Once submitted, your participation cannot be withdrawn or changed.</p>
-          <p class="vote-review-choice"><span class="meta-label">Selected candidate</span><strong id="vote-review-candidate"></strong></p>
-          <div class="btn-row"><button class="btn btn-primary" id="btn-confirm-vote">Confirm and submit vote</button><button class="btn btn-secondary" id="btn-back-vote">Go back</button></div>
-          <div class="error-box" id="vote-error" role="alert" aria-live="polite" hidden></div>
-        </section>`;
-    } else if (phase === 'upcoming') {
-      ballotHtml = `<div class="banner banner-muted">Voting has not started yet. ${e.startAt ? 'Scheduled to open ' + escapeHtml(readableElectionDate(e.startAt)) + '.' : 'The organizer has not opened voting yet.'}</div>`;
-    } else {
-      ballotHtml = `<div class="banner banner-muted">Voting has ended for this election.</div>`;
+      ballotStatusBanner = `<div class="banner banner-info">✓ You have already voted in this election. Your ballot has been recorded and can no longer be changed.</div>`;
+    } else if (isLive && !e.eligible) {
+      ballotStatusBanner = `<div class="banner banner-warn">You are not on the voter list for this election. Contact the organizer to check your access.</div>`;
+    } else if (!isLive && phase === 'upcoming') {
+      ballotStatusBanner = `<div class="banner banner-muted">Voting has not started yet. ${e.startAt ? 'Scheduled to open ' + escapeHtml(readableElectionDate(e.startAt)) + '.' : 'The organizer has not opened voting yet.'}</div>`;
+    } else if (!isLive) {
+      ballotStatusBanner = `<div class="banner banner-muted">Voting has ended for this election.</div>`;
     }
   } else if (!state.user) {
-    if (phase === 'upcoming') ballotHtml = '<div class="banner banner-muted">Voting opens soon.</div>';
-    else if (phase === 'active') ballotHtml = '<div class="election-login-callout"><div class="banner banner-info">Log in to check your eligibility and participate in this live election.</div><div class="btn-row"><a class="btn btn-primary" href="#/login">Log in to participate ' + arrowIcon() + '</a></div></div>';
-    else if (e.status === 'published' || (e.status === 'archived' && e.resultsPublic)) ballotHtml = `<a class="btn btn-primary" href="#/results/${e.id}">View Election Results</a>`;
+    if (isLive) {
+      ballotStatusBanner = '<div class="election-login-callout"><div class="banner banner-info">Log in with an eligible voter account to participate in this election.</div><div class="btn-row"><a class="btn btn-primary" href="#/login">Log in to vote ' + arrowIcon() + '</a></div></div>';
+    } else if (phase === 'upcoming') {
+      ballotStatusBanner = '<div class="banner banner-muted">Voting opens soon.</div>';
+    } else if (e.status === 'published' || (e.status === 'archived' && e.resultsPublic)) {
+      ballotStatusBanner = `<a class="btn btn-primary" href="#/results/${e.id}">View Election Results</a>`;
+    }
+  } else {
+    // Non-voter role (admin or observer)
+    if (isLive) {
+      ballotStatusBanner = `<div class="banner banner-info">This election is currently open for voting. You are signed in as an administrator (${escapeHtml(state.user.role)}). To cast an official ballot, sign in with an eligible voter account.</div>`;
+    }
   }
 
   const cands = e.candidates || [];
   const candList = cands.length === 0
     ? '<div class="empty">No ballot options have been published yet.</div>'
     : cands.map(c => `
-      <article class="candidate-entry"><div class="candidate-card" data-cid="${c.id}" ${canVoteNow ? 'role="radio" aria-checked="false" tabindex="0"' : ''}>
-        <div class="candidate-card-header">
-          <div class="candidate-name">${escapeHtml(c.name)}</div>
-          ${canVoteNow ? '<span class="candidate-radio-ring" aria-hidden="true"><span class="radio-check">✓</span></span>' : ''}
+      <article class="candidate-entry">
+        <div class="candidate-card" data-cid="${c.id}" ${isLive ? 'role="radio" aria-checked="false" tabindex="0"' : ''}>
+          <div class="candidate-card-header">
+            <div class="candidate-name">${escapeHtml(c.name)}</div>
+            ${isLive ? '<span class="candidate-radio-ring" aria-hidden="true"><span class="radio-check">✓</span></span>' : ''}
+          </div>
+          ${c.party ? `<div class="candidate-party">${escapeHtml(c.party)}</div>` : ''}
+          ${c.description ? `<div class="candidate-desc">${escapeHtml(c.description)}</div>` : ''}
         </div>
-        ${c.party ? `<div class="candidate-party">${escapeHtml(c.party)}</div>` : ''}
-        ${c.description ? `<div class="candidate-desc">${escapeHtml(c.description)}</div>` : ''}
-      </div><a class="candidate-profile-link" href="#/candidate/${e.id}/${c.id}">Candidate information</a></article>`).join('');
+        <a class="candidate-profile-link" href="#/candidate/${e.id}/${c.id}">Candidate information</a>
+      </article>`).join('');
 
   view.innerHTML = `
     <section class="card voter-election-detail">
@@ -866,92 +842,121 @@ async function renderElectionDetail(view) {
         <div><span class="meta-label">Voting closes</span>${escapeHtml(e.endAt ? readableElectionDate(e.endAt) : 'No closing time set')}</div>
         ${isVoter ? `<div><span class="meta-label">Your eligibility</span>${e.hasVoted ? 'Participation recorded' : e.eligible ? 'On the voter list' : 'Not on the voter list'}</div>` : ''}
       </div>
-      <h3 id="candidate-section-title">Candidate and ballot-option information</h3>
-      <div class="candidate-grid static">${candList}</div>
-      ${ballotHtml}
+
+      <h3 id="candidate-section-title">${isLive ? 'Choose a candidate' : 'Candidate and ballot-option information'}</h3>
+      <p class="muted">${isLive ? 'Select one option below. No option is preselected.' : 'Review candidate details and profiles.'}</p>
+      <div class="candidate-grid" id="ballot-grid" role="radiogroup" aria-label="Ballot options">${candList}</div>
+
+      ${ballotStatusBanner}
+
+      ${canVoteNow ? `
+        <div class="btn-row" id="ballot-action-row">
+          <button class="btn btn-primary" id="btn-cast" disabled>Review selection</button>
+        </div>
+        <section class="vote-review" id="vote-review" aria-labelledby="vote-review-title" hidden>
+          <h3 id="vote-review-title">Review your selection</h3><p>You are about to submit this ballot. Once submitted, your participation cannot be withdrawn or changed.</p>
+          <p class="vote-review-choice"><span class="meta-label">Selected candidate</span><strong id="vote-review-candidate"></strong></p>
+          <div class="btn-row"><button class="btn btn-primary" id="btn-confirm-vote">Confirm and submit vote</button><button class="btn btn-secondary" id="btn-back-vote">Go back</button></div>
+          <div class="error-box" id="vote-error" role="alert" aria-live="polite" hidden></div>
+        </section>` : ''}
     </section>`;
 
-  if (canVoteNow) {
-    const grid = document.getElementById('ballot-grid');
-    const staticGrid = view.querySelector('.candidate-grid.static');
-    const candTitle = document.getElementById('candidate-section-title');
-    if (candTitle) candTitle.remove();
-    // Move candidates into the selectable grid.
-    if (staticGrid) { grid.innerHTML = staticGrid.innerHTML; staticGrid.remove(); }
+  if (isLive) {
     const castBtn = document.getElementById('btn-cast');
     const select = (card) => {
-      grid.querySelectorAll('.candidate-card').forEach(el => {
+      view.querySelectorAll('.candidate-card').forEach(el => {
         el.classList.remove('selected');
         el.setAttribute('aria-checked', 'false');
       });
       card.classList.add('selected');
       card.setAttribute('aria-checked', 'true');
       state.selectedCandidate = Number(card.getAttribute('data-cid'));
-      castBtn.disabled = false;
       const candName = card.querySelector('.candidate-name').textContent;
       const reviewChoice = document.getElementById('vote-review-candidate');
       if (reviewChoice) reviewChoice.textContent = candName;
-      toast('Selected: ' + candName + '. Press “Review selection” to proceed.');
+      if (castBtn) {
+        castBtn.disabled = false;
+        toast('Selected: ' + candName + '. Press “Review selection” to proceed.');
+      } else if (!state.user) {
+        toast('Selected: ' + candName + '. Please log in to cast your ballot.');
+      } else if (isVoter && !e.eligible) {
+        toast('Selected: ' + candName + '. (Note: Your account is not on the voter list for this election.)');
+      } else {
+        toast('Selected: ' + candName + '. (Preview mode — administrator accounts cannot cast official ballots.)');
+      }
     };
-    grid.querySelectorAll('.candidate-card').forEach(card => {
+    view.querySelectorAll('.candidate-card').forEach(card => {
       card.addEventListener('click', () => select(card));
       card.addEventListener('keydown', (ev) => {
         if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); select(card); }
       });
     });
-    grid.querySelectorAll('.candidate-profile-link').forEach(link => {
+    view.querySelectorAll('.candidate-profile-link').forEach(link => {
       link.addEventListener('click', ev => ev.stopPropagation());
       link.addEventListener('keydown', ev => ev.stopPropagation());
     });
-    castBtn.addEventListener('click', () => {
-      if (!state.selectedCandidate) return;
-      const choiceName = grid.querySelector('.candidate-card.selected .candidate-name').textContent;
-      document.getElementById('vote-review-candidate').textContent = choiceName;
-      const reviewBox = document.getElementById('vote-review');
-      reviewBox.hidden = false;
-      castBtn.hidden = true;
-      reviewBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      document.getElementById('btn-confirm-vote').focus();
-    });
-    document.getElementById('btn-back-vote').addEventListener('click', () => {
-      document.getElementById('vote-review').hidden = true;
-      castBtn.hidden = false;
-      castBtn.focus();
-    });
+  }
+
+  if (canVoteNow) {
+    const castBtn = document.getElementById('btn-cast');
+    if (castBtn) {
+      castBtn.addEventListener('click', () => {
+        if (!state.selectedCandidate) return;
+        const choiceName = view.querySelector('.candidate-card.selected .candidate-name').textContent;
+        document.getElementById('vote-review-candidate').textContent = choiceName;
+        const reviewBox = document.getElementById('vote-review');
+        reviewBox.hidden = false;
+        castBtn.hidden = true;
+        reviewBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        document.getElementById('btn-confirm-vote').focus();
+      });
+    }
+    const backBtn = document.getElementById('btn-back-vote');
+    if (backBtn) {
+      backBtn.addEventListener('click', () => {
+        document.getElementById('vote-review').hidden = true;
+        if (castBtn) {
+          castBtn.hidden = false;
+          castBtn.focus();
+        }
+      });
+    }
     const confirmButton = document.getElementById('btn-confirm-vote');
-    confirmButton.addEventListener('click', async () => {
-      if (!state.selectedCandidate || confirmButton.disabled) return;
-      const errBox = document.getElementById('vote-error');
-      errBox.hidden = true;
-      confirmButton.disabled = true;
-      confirmButton.setAttribute('aria-busy','true');
-      confirmButton.textContent = 'Submitting…';
-      try {
-        const r = await api('elections/' + e.id + '/vote', {
-          method: 'POST',
-          body: { candidateId: state.selectedCandidate }
-        });
-        state.selectedCandidate = null;
-        const receipt = typeof r.receipt === 'string' && r.receipt ? `<div class="receipt-box"><span class="meta-label">Submission reference</span><code>${escapeHtml(r.receipt)}</code></div>` : '';
-        view.innerHTML = `
-          <section class="card narrow center">
-            <div class="big-icon" aria-hidden="true">✓</div>
-            <h2>Your Participation Has Been Recorded.</h2>
-            <p>${escapeHtml(e.name)} · Confirmation received from ElectraVote.</p>
-            ${receipt}
-            <div class="btn-row center">
-              <a class="btn btn-primary" href="#/dashboard">Return to Dashboard</a>
-              <a class="btn btn-secondary" href="#/elections">Discover Elections</a>
-            </div>
-          </section>`;
-      } catch (err) {
-        errBox.textContent = err.message;
-        errBox.hidden = false;
-        confirmButton.disabled = false;
-        confirmButton.removeAttribute('aria-busy');
-        confirmButton.textContent = 'Confirm and submit vote';
-      }
-    });
+    if (confirmButton) {
+      confirmButton.addEventListener('click', async () => {
+        if (!state.selectedCandidate || confirmButton.disabled) return;
+        const errBox = document.getElementById('vote-error');
+        errBox.hidden = true;
+        confirmButton.disabled = true;
+        confirmButton.setAttribute('aria-busy','true');
+        confirmButton.textContent = 'Submitting…';
+        try {
+          const r = await api('elections/' + e.id + '/vote', {
+            method: 'POST',
+            body: { candidateId: state.selectedCandidate }
+          });
+          state.selectedCandidate = null;
+          const receipt = typeof r.receipt === 'string' && r.receipt ? `<div class="receipt-box"><span class="meta-label">Submission reference</span><code>${escapeHtml(r.receipt)}</code></div>` : '';
+          view.innerHTML = `
+            <section class="card narrow center">
+              <div class="big-icon" aria-hidden="true">✓</div>
+              <h2>Your Participation Has Been Recorded.</h2>
+              <p>${escapeHtml(e.name)} · Confirmation received from ElectraVote.</p>
+              ${receipt}
+              <div class="btn-row center">
+                <a class="btn btn-primary" href="#/dashboard">Return to Dashboard</a>
+                <a class="btn btn-secondary" href="#/elections">Discover Elections</a>
+              </div>
+            </section>`;
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.hidden = false;
+          confirmButton.disabled = false;
+          confirmButton.removeAttribute('aria-busy');
+          confirmButton.textContent = 'Confirm and submit vote';
+        }
+      });
+    }
   }
 }
 
