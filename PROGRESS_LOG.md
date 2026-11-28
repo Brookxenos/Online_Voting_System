@@ -55,6 +55,26 @@
 
 ## Session entries
 
+### 2026-11-28 --- Antigravity --- Active election UI fixes, universal live indicator banner, and responsive layout
+
+- **Status:** Implemented; syntax checks pass, and integration test suite passes (236 passed, 0 failed).
+- **Approved scope:** Fix the UI when an election is active (where UI looked broken or desynchronized), add the live sign across all user pages when an election becomes live (top navigation bar, top-level live election alert banner, discovery page, home page for both public visitors and voters, voter dashboard, election detail with radio selector rings, and admin users tab), and ensure complete responsive design across mobile, tablet, and desktop viewports.
+- **Summary:**
+  - Resolved active election styling conflicts on Election Detail where `.admin-election-detail` was inadvertently applied to the voter/public view, replacing it with `.voter-election-detail` to restore proper secondary button and link hierarchy.
+  - Added dedicated radio indicator rings (`.candidate-radio-ring` with animated checkmark) to ballot candidate cards so selectable options are immediately distinguished from informational cards.
+  - Synchronized ballot review selection so changing a candidate selection immediately updates `#vote-review-candidate` and smoothly brings the review section into view.
+  - Added a universal top navigation "Elections" link with live pulsing badge (`.nav-live-indicator`) and a top-level alert banner (`.election-live-banner`) rendered across all pages when any election is live, directing users to the active ballot.
+  - Extended open election rendering on the Home page (`#/`) so that public visitors and logged-in voters alike see active elections with live badges and direct action buttons.
+  - Added a live election alert in the Admin Users tab (`#admin-users-live-alert`) notifying administrators when voting is actively open.
+  - Hardened mobile and tablet responsiveness: responsive stacking of election rows and action buttons, fluid touch-friendly padding, auto-fit metadata schedule grids, and discovery controls down to 320px screens without clipping.
+- **Files changed:** `web/app.js`, `web/style.css`, `PROGRESS_LOG.md`.
+- **Decisions made:** Display active elections and live indicators to both unauthenticated visitors and authenticated voters to maximize participation. Provide visible radio selector rings on candidate cards to satisfy WCAG 2.2 AA non-color-dependent status indicators. Preserve existing C++17 backend API and data models.
+- **Commands run and results:** `node --check web/app.js` (passed); `git diff --check` (passed); `make test` (236 passed, 0 failed).
+- **Tests added:** Full test suite verified; all 236 test cases pass.
+- **Security/privacy implications:** Frontend UI and responsive accessibility improvements only; server-side session checks, election status validation, and transactional ballot recording remain strictly enforced.
+- **Known gaps:** Visual inspection on physical mobile devices remains pending manual walkthrough.
+- **Next exact task:** Perform manual browser walkthrough of the live election banner and voting flow across mobile and desktop widths.
+
 ### 2026-11-27 --- Antigravity --- Active election UI presentation, live indicators, and responsive layout
 
 - **Status:** Implemented; frontend syntax checks pass, and integration test suite passes (236 passed, 0 failed).

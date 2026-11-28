@@ -24,6 +24,9 @@ const state = {
   resultsCache: {},
   selectedCandidate: null,   // candidate pending confirmation
   election: null,            // currently loaded election detail
+  hasLiveElection: false,    // whether at least one election is active/open
+  liveCount: 0,
+  liveElection: null,
 };
 
 // ---------------------------------------------------------------------------
@@ -172,7 +175,7 @@ const app = document.getElementById('app');
 
 function navHtml() {
   const u = state.user;
-  const links = [['#/', 'Home'], ['#/how-it-works', 'How it works'], ['#/results', 'Results'], ['#/about', 'About']];
+  const links = [['#/', 'Home'], ['#/elections', 'Elections'], ['#/how-it-works', 'How it works'], ['#/results', 'Results'], ['#/about', 'About']];
   if (u && u.role === 'voter') links.splice(1, 0, ['#/dashboard', 'Dashboard']);
   if (u && (u.role === 'org_admin' || u.role === 'platform_admin')) links.splice(1, 0, ['#/admin', 'Administration']);
   if (u && u.role === 'observer') links.splice(1, 0, ['#/observer', 'Observer view']);
@@ -184,9 +187,11 @@ function navHtml() {
     const active = state.view === route ||
       (route === 'how-it-works' && state.view === 'howItWorks') ||
       (route === 'admin' && (state.view === 'adminElection' || state.view === 'admin')) ||
-      (route === 'elections' && (state.view === 'election' || state.view === 'candidate')) ||
+      (route === 'elections' && (state.view === 'election' || state.view === 'candidate' || state.view === 'elections')) ||
       (route === 'results' && (state.view === 'results' || state.view === 'resultsIndex'));
-    html += `<a href="${href}"${active ? ' aria-current="page"' : ''}><span>${label}</span></a>`;
+    const isLiveTarget = state.hasLiveElection && (route === 'elections' || (route === 'dashboard' && u && u.role === 'voter'));
+    const liveIndicator = isLiveTarget ? '<span class="nav-live-indicator"><i aria-hidden="true"></i> LIVE</span>' : '';
+    html += `<a href="${href}"${active ? ' aria-current="page"' : ''} class="${route === 'elections' ? 'nav-elections-link' : ''}"><span>${label}</span>${liveIndicator}</a>`;
   }
   html += '</div>';
   html += '<div class="nav-user">';
@@ -214,8 +219,24 @@ function awarenessBannerHtml() {
   </aside>`;
 }
 
+function liveElectionBannerHtml() {
+  if (!state.hasLiveElection) return '';
+  if (state.view === 'election') return '';
+  const targetLink = state.liveElection ? `#/election/${state.liveElection.id}` : '#/elections';
+  const electionTitle = state.liveElection && state.liveElection.name ? `“${escapeHtml(state.liveElection.name)}”` : 'An election';
+  return `<aside class="election-live-banner" role="status" aria-live="polite">
+    <div class="election-live-banner-content">
+      <span class="live-indicator"><i aria-hidden="true"></i> LIVE NOW</span>
+      <div class="election-live-banner-text">
+        <strong>Voting is open:</strong> ${electionTitle} is currently active and accepting ballots.
+      </div>
+    </div>
+    <a class="btn btn-secondary election-live-banner-btn" href="${targetLink}">Go to ballot ${arrowIcon()}</a>
+  </aside>`;
+}
+
 function render() {
-  app.innerHTML = navHtml() + awarenessBannerHtml() + '<div id="view"></div>';
+  app.innerHTML = navHtml() + awarenessBannerHtml() + liveElectionBannerHtml() + '<div id="view"></div>';
   const logout = document.getElementById('btn-logout');
   if (logout) {
     logout.addEventListener('click', async () => {
@@ -401,21 +422,21 @@ function renderDashboard(view) {
 
 async function renderHome(view) {
   const u = state.user;
-  let electionsHtml = '';
-  // Public discovery: elections of organizations that allow self-registration
-  // are listed for logged-in users via /api/elections.
-  if (u) {
-    electionsHtml = `
-      <section class="card">
-        <h2>Open elections</h2>
-        <div id="home-elections" class="election-list"><div class="empty">Loading…</div></div>
-        <div class="btn-row">
-          <a class="btn btn-secondary" href="#/elections">My elections ${arrowIcon()}</a>
-          ${u.role === 'platform_admin' || u.role === 'org_admin' ? `<a class="btn btn-primary" href="#/admin">Administration ${arrowIcon()}</a>` : ''}
-          ${u.role === 'observer' ? `<a class="btn btn-secondary" href="#/observer">Observer view ${arrowIcon()}</a>` : ''}
+  const electionsHtml = `
+    <section class="card home-elections-card">
+      <header class="section-head-inline">
+        <div>
+          <h2>Open elections</h2>
+          <p class="muted">Live elections currently open for community voting.</p>
         </div>
-      </section>`;
-  }
+      </header>
+      <div id="home-elections" class="election-list"><div class="loading-state">Loading elections…</div></div>
+      <div class="btn-row">
+        <a class="btn btn-secondary" href="#/elections">Browse all elections ${arrowIcon()}</a>
+        ${u && (u.role === 'platform_admin' || u.role === 'org_admin') ? `<a class="btn btn-primary" href="#/admin">Administration ${arrowIcon()}</a>` : ''}
+        ${u && u.role === 'observer' ? `<a class="btn btn-secondary" href="#/observer">Observer view ${arrowIcon()}</a>` : ''}
+      </div>
+    </section>`;
   view.innerHTML = `
     <header class="hero">
       <div class="hero-inner">
@@ -443,22 +464,26 @@ async function renderHome(view) {
     ${electionsHtml}
     <section class="closing-cta"><div><span class="section-kicker">Your community. Your choice.</span><h2>Make your voice part of the decision.</h2></div><a class="btn btn-primary" href="${u ? '#/elections' : '#/register'}">${u ? 'View elections' : 'Create your account'} ${arrowIcon()}</a></section>
     <footer class="site-footer"><a class="footer-brand" href="#/" aria-label="ElectraVote home"><img class="footer-brand-image" src="/assets/electravote-logo.png" alt="ElectraVote"></a><span>Every Voice Matters. Every Vote Counts.</span><span>For community and organizational elections.</span></footer>`;
-  if (u) {
-    try {
-      const data = await api('elections');
-      const box = document.getElementById('home-elections');
-      if (state.view !== 'home' || !box) return;
-      const open = (data.elections || []).filter(e => e.status === 'open');
-      if (open.length === 0) {
-        box.innerHTML = '<div class="empty">No elections are open for voting right now.</div>';
-      } else {
-        box.innerHTML = open.map(e => electionRowHtml(e, state.user)).join('');
-        bindElectionRows(box);
-      }
-    } catch (err) {
-      const box = document.getElementById('home-elections');
-      if (state.view === 'home' && box) box.innerHTML = `<div class="error-state" role="alert"><p>Could not load elections. ${escapeHtml(err.message)}</p><a class="btn btn-secondary" href="#/elections">Open election discovery</a></div>`;
+  try {
+    const data = await api(u ? 'elections' : 'public/elections?limit=100');
+    const box = document.getElementById('home-elections');
+    if (state.view !== 'home' || !box) return;
+    const all = data.elections || [];
+    const open = all.filter(e => electionPhase(e, Date.now()) === 'active' || e.status === 'open');
+    if (open.length > 0) {
+      state.hasLiveElection = true;
+      state.liveElection = open[0];
+      state.liveCount = open.length;
     }
+    if (open.length === 0) {
+      box.innerHTML = '<div class="empty">No elections are open for voting right now.</div>';
+    } else {
+      box.innerHTML = open.map(e => electionRowHtml(e, state.user)).join('');
+      bindElectionRows(box);
+    }
+  } catch (err) {
+    const box = document.getElementById('home-elections');
+    if (state.view === 'home' && box) box.innerHTML = `<div class="error-state" role="alert"><p>Could not load elections. ${escapeHtml(err.message)}</p><a class="btn btn-secondary" href="#/elections">Open election discovery</a></div>`;
   }
 }
 
@@ -469,14 +494,19 @@ function electionRowHtml(e, user) {
   let voterInfo = '';
   if (user && user.role === 'voter') {
     if (e.hasVoted) voterInfo = '<span class="pill pill-info">You have voted</span>';
-    else if (e.status === 'open') voterInfo = e.eligible
+    else if (e.status === 'open' || phase === 'active') voterInfo = e.eligible
       ? '<span class="pill pill-success">Eligible to vote</span>'
       : '<span class="pill pill-muted">Not on the voter list</span>';
   }
   const link = (user && (user.role === 'platform_admin' || user.role === 'org_admin'))
     ? `#/admin/election/${e.id}` : `#/election/${e.id}`;
-  const voteBtn = (isLive && user && user.role === 'voter' && e.eligible && !e.hasVoted)
-    ? `<a class="btn btn-primary election-row-action" href="#/election/${e.id}">Vote now</a>`
+  const actionBtn = isLive
+    ? (user && user.role === 'voter' && e.eligible && !e.hasVoted
+      ? `<a class="btn btn-primary election-row-action" href="#/election/${e.id}">Vote now</a>`
+      : `<a class="btn btn-secondary election-row-action" href="${link}">View election</a>`)
+    : '';
+  const resultsBtn = (e.status === 'published' || (e.status === 'archived' && e.resultsPublic))
+    ? `<a class="btn btn-link election-results-link" href="#/results/${e.id}">Results</a>`
     : '';
   return `
     <div class="election-row ${isLive ? 'is-live' : ''}">
@@ -491,8 +521,8 @@ function electionRowHtml(e, user) {
       <div class="election-row-side">
         <span class="pill pill-${badgeClass}">${isLive ? 'Active' : (phase[0].toUpperCase() + phase.slice(1))}</span>
         ${voterInfo}
-        ${voteBtn}
-        <a class="btn btn-link election-results-link" href="#/results/${e.id}">Results</a>
+        ${actionBtn}
+        ${resultsBtn}
       </div>
     </div>`;
 }
@@ -664,6 +694,7 @@ async function renderElections(view) {
         <div><p class="section-kicker">ElectraVote</p><h1>Discover Elections</h1></div>
       </header>
       <p class="muted">${state.user ? 'Explore elections available to your account.' : 'Browse elections that organizers have chosen to list publicly. Sign in to see elections shared with your account.'}</p>
+      <div id="discovery-live-callout"></div>
       <div id="discovery-controls" class="discovery-controls" hidden>
         <label>Search elections<input type="search" id="election-search" placeholder="Search title or description"></label>
         <label>Status<select id="election-status"><option value="all">All statuses</option><option value="upcoming">Upcoming</option><option value="active">Active</option><option value="completed">Completed</option></select></label>
@@ -680,6 +711,16 @@ async function renderElections(view) {
     if (state.view !== 'elections') return;
     if (state.user && ['platform_admin','org_admin'].includes(state.user.role)) { go('#/admin'); return; }
     if (state.user && state.user.role === 'observer') { go('#/observer'); return; }
+    const liveItems = list.filter(e => electionPhase(e, Date.now()) === 'active' || e.status === 'open');
+    if (liveItems.length > 0) {
+      state.hasLiveElection = true;
+      state.liveElection = liveItems[0];
+      state.liveCount = liveItems.length;
+    }
+    const calloutBox = document.getElementById('discovery-live-callout');
+    if (calloutBox && liveItems.length > 0) {
+      calloutBox.innerHTML = `<div class="discovery-live-callout"><span class="live-indicator live-indicator-lg"><i aria-hidden="true"></i> LIVE NOW</span><span><strong>${liveItems.length} active election${liveItems.length === 1 ? '' : 's'}</strong> currently open for community voting. Select an election to cast your ballot.</span></div>`;
+    }
     if (list.length === 0) {
       box.innerHTML = `<div class="empty-state"><h2>No elections are available yet</h2><p>${state.user ? 'Elections available to your account will appear here.' : 'Publicly listed elections will appear here. Sign in to see elections shared with your account.'}</p>${!state.user ? '<a class="btn btn-secondary" href="#/login">Log in</a>' : ''}</div>`;
       return;
@@ -795,7 +836,7 @@ async function renderElectionDetail(view) {
     }
   } else if (!state.user) {
     if (phase === 'upcoming') ballotHtml = '<div class="banner banner-muted">Voting opens soon.</div>';
-    else if (phase === 'active') ballotHtml = '<div class="banner banner-info">Log in to check your eligibility and participate.</div><a class="btn btn-primary" href="#/login">Log in to participate</a>';
+    else if (phase === 'active') ballotHtml = '<div class="election-login-callout"><div class="banner banner-info">Log in to check your eligibility and participate in this live election.</div><div class="btn-row"><a class="btn btn-primary" href="#/login">Log in to participate ' + arrowIcon() + '</a></div></div>';
     else if (e.status === 'published' || (e.status === 'archived' && e.resultsPublic)) ballotHtml = `<a class="btn btn-primary" href="#/results/${e.id}">View Election Results</a>`;
   }
 
@@ -804,13 +845,16 @@ async function renderElectionDetail(view) {
     ? '<div class="empty">No ballot options have been published yet.</div>'
     : cands.map(c => `
       <article class="candidate-entry"><div class="candidate-card" data-cid="${c.id}" ${canVoteNow ? 'role="radio" aria-checked="false" tabindex="0"' : ''}>
-        <div class="candidate-name">${escapeHtml(c.name)}</div>
+        <div class="candidate-card-header">
+          <div class="candidate-name">${escapeHtml(c.name)}</div>
+          ${canVoteNow ? '<span class="candidate-radio-ring" aria-hidden="true"><span class="radio-check">✓</span></span>' : ''}
+        </div>
         ${c.party ? `<div class="candidate-party">${escapeHtml(c.party)}</div>` : ''}
         ${c.description ? `<div class="candidate-desc">${escapeHtml(c.description)}</div>` : ''}
       </div><a class="candidate-profile-link" href="#/candidate/${e.id}/${c.id}">Candidate information</a></article>`).join('');
 
   view.innerHTML = `
-    <section class="card admin-election-detail">
+    <section class="card voter-election-detail">
       <header class="page-head-inline election-detail-heading">
         <h2>${escapeHtml(e.name)}</h2>
         ${statusPill}
@@ -844,7 +888,10 @@ async function renderElectionDetail(view) {
       card.setAttribute('aria-checked', 'true');
       state.selectedCandidate = Number(card.getAttribute('data-cid'));
       castBtn.disabled = false;
-      toast('Selected: ' + card.querySelector('.candidate-name').textContent + '. Press “Cast vote” to confirm.');
+      const candName = card.querySelector('.candidate-name').textContent;
+      const reviewChoice = document.getElementById('vote-review-candidate');
+      if (reviewChoice) reviewChoice.textContent = candName;
+      toast('Selected: ' + candName + '. Press “Review selection” to proceed.');
     };
     grid.querySelectorAll('.candidate-card').forEach(card => {
       card.addEventListener('click', () => select(card));
@@ -860,8 +907,10 @@ async function renderElectionDetail(view) {
       if (!state.selectedCandidate) return;
       const choiceName = grid.querySelector('.candidate-card.selected .candidate-name').textContent;
       document.getElementById('vote-review-candidate').textContent = choiceName;
-      document.getElementById('vote-review').hidden = false;
+      const reviewBox = document.getElementById('vote-review');
+      reviewBox.hidden = false;
       castBtn.hidden = true;
+      reviewBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       document.getElementById('btn-confirm-vote').focus();
     });
     document.getElementById('btn-back-vote').addEventListener('click', () => {
@@ -1085,6 +1134,7 @@ async function renderAdmin(view) {
       </div>` : ''}
       <div id="tab-users" class="tab-panel">
         <div class="admin-section-heading"><div><h2>Users</h2><p>Manage accounts, roles and access.</p></div><button class="btn btn-primary" id="btn-new-user" type="button" aria-expanded="false" aria-controls="form-new-user">+ New user</button></div>
+        <div id="admin-users-live-alert"></div>
         <form id="form-new-user" class="stack-form panel" hidden>
           <label>Username<input type="text" name="username" maxlength="32" required></label>
           <label>Display name<input type="text" name="displayName" maxlength="100"></label>
@@ -1205,9 +1255,14 @@ async function renderAdmin(view) {
     const sort = document.getElementById('admin-election-sort').value;
     const filtered = adminElectionRecords.filter(e => (!q || `${e.name} ${e.description || ''}`.toLocaleLowerCase().includes(q)) && (status === 'all' || e.status === status));
     filtered.sort((a,b) => sort === 'title' ? a.name.localeCompare(b.name) : (Date.parse(a.startAt || '') || 0) - (Date.parse(b.startAt || '') || 0));
+    const liveAdmin = adminElectionRecords.find(e => e.status === 'open');
+    if (liveAdmin) {
+      state.hasLiveElection = true;
+      state.liveElection = liveAdmin;
+    }
     const shown = filtered.slice(0,adminElectionPageSize);
     listEl.innerHTML = shown.length ? shown.map(e => `
-      <div class="election-row">
+      <div class="election-row ${e.status === 'open' ? 'is-live' : ''}">
         <div class="election-row-main"><div class="admin-election-title-line">${e.status === 'open' ? '<span class="admin-live-indicator"><i aria-hidden="true"></i> LIVE</span>' : ''}<a href="#/admin/election/${e.id}" class="election-title">${escapeHtml(e.name)}</a></div><div class="muted small">${escapeHtml(adminOrganizationNames[e.orgId] || ('Organization ' + e.orgId))} · ${escapeHtml(e.description || 'No description')}</div><div class="muted small">${e.startAt ? new Date(e.startAt).toLocaleString() : 'No start date'} — ${e.endAt ? new Date(e.endAt).toLocaleString() : 'No end date'}</div><div class="admin-election-metrics"><span>${adminElectionMetrics[e.id] ? adminElectionMetrics[e.id].candidates : '—'} candidates</span><span>${adminElectionMetrics[e.id] ? adminElectionMetrics[e.id].eligible : '—'} eligible voters</span><span>${adminElectionMetrics[e.id] && adminElectionMetrics[e.id].votes >= 0 ? adminElectionMetrics[e.id].votes + ' votes cast' : 'Votes hidden'}</span></div></div>
         <div class="election-row-side"><span class="pill pill-${{open:'success',closed:'warn',published:'info',draft:'muted-badge',archived:'muted-badge'}[e.status] || 'muted-badge'}">${fmtStatus(e.status)}</span><a class="btn btn-secondary" href="#/admin/election/${e.id}">Manage</a>${e.status === 'draft' ? `<button class="btn btn-link btn-danger" type="button" data-delete-election="${e.id}" data-name="${escapeHtml(e.name)}">Delete</button>` : ''}</div>
       </div>`).join('') : '<div class="empty-state"><h2>No matching elections</h2><p>Change your search or status filter.</p></div>';
@@ -1359,6 +1414,15 @@ async function renderAdmin(view) {
   const nuForm = document.getElementById('form-new-user');
   let adminUserPageSize = 10;
   const drawAdminUsers = () => {
+    const liveNotice = document.getElementById('admin-users-live-alert');
+    if (liveNotice) {
+      const openElection = adminElectionRecords.find(e => e.status === 'open');
+      if (openElection) {
+        liveNotice.innerHTML = `<div class="admin-live-election-alert"><span class="admin-live-indicator"><i aria-hidden="true"></i> LIVE ELECTION</span><span>Voting is active for “<strong>${escapeHtml(openElection.name)}</strong>”. User accounts, password resets, and voter eligibility directly affect live voting.</span></div>`;
+      } else {
+        liveNotice.innerHTML = '';
+      }
+    }
     const query = document.getElementById('admin-user-search').value.trim().toLocaleLowerCase();
     const role = document.getElementById('admin-user-role').value;
     const status = document.getElementById('admin-user-status').value;
@@ -1655,7 +1719,9 @@ async function renderAdminElection(view) {
     <section class="card admin-election-detail">
       <header class="page-head-inline election-admin-heading">
         <h2>${escapeHtml(e.name)}</h2>
-        <span class="pill pill-${{open:'success',closed:'warn',published:'info',draft:'muted-badge',archived:'muted-badge'}[e.status]}">${fmtStatus(e.status)}</span>
+        ${e.status === 'open'
+          ? '<span class="admin-live-indicator"><i aria-hidden="true"></i> LIVE</span>'
+          : `<span class="pill pill-${{closed:'warn',published:'info',draft:'muted-badge',archived:'muted-badge'}[e.status] || 'muted-badge'}">${fmtStatus(e.status)}</span>`}
         <a class="btn btn-link" href="#/admin">← All elections</a>
       </header>
       <p class="muted">${escapeHtml(e.description || 'No election description has been added.')}</p>
@@ -2080,7 +2146,9 @@ async function renderObserver(view) {
             <div class="muted small">${escapeHtml(e.description || '')}</div>
           </div>
           <div class="election-row-side">
-            <span class="pill pill-${{open:'success',closed:'warn',published:'info',draft:'muted-badge',archived:'muted-badge'}[e.status]}">${fmtStatus(e.status)}</span>
+            ${e.status === 'open'
+          ? '<span class="admin-live-indicator"><i aria-hidden="true"></i> LIVE</span>'
+          : `<span class="pill pill-${{closed:'warn',published:'info',draft:'muted-badge',archived:'muted-badge'}[e.status] || 'muted-badge'}">${fmtStatus(e.status)}</span>`}
             <a class="btn btn-link" href="#/results/${e.id}">Results</a>
           </div>
         </div>`).join('');
@@ -2320,6 +2388,18 @@ document.addEventListener('click', (ev) => {
     state.user = r.user;
   } catch (e) {
     state.user = null;
+  }
+  try {
+    const elData = await api(state.user ? 'elections' : 'public/elections?limit=100');
+    const items = elData.elections || [];
+    const openItems = items.filter(e => electionPhase(e, Date.now()) === 'active' || e.status === 'open');
+    if (openItems.length > 0) {
+      state.hasLiveElection = true;
+      state.liveCount = openItems.length;
+      state.liveElection = openItems[0];
+    }
+  } catch (e) {
+    // Non-blocking
   }
   navigate();
 })();
