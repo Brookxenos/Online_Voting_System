@@ -3393,3 +3393,191 @@ img, svg, video, canvas { max-width:100%; }
     padding: 14px;
   }
 }
+
+/* Shared controls for redesigned application surfaces. Frozen public/auth
+   pages and the main administration overview retain their established look. */
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) .ui-icon {
+  display:inline-block;
+  width:16px;
+  height:16px;
+  flex:0 0 16px;
+  vertical-align:middle;
+}
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) .btn {
+  min-height:40px;
+  padding:9px 14px;
+  border-radius:9px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  font-family:inherit;
+  font-size:.875rem;
+  font-weight:600;
+  line-height:1.2;
+  letter-spacing:0;
+  text-decoration:none;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) .btn-primary {
+  border:1px solid #087d77;
+  background:#087d77;
+  color:#fff;
+}
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) .btn-primary:hover:not(:disabled) {
+  border-color:#066b66;
+  background:#066b66;
+  box-shadow:0 2px 7px rgba(7,93,87,.16);
+}
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) .btn-secondary,
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) .btn-link {
+  border:1px solid #d5e0dd;
+  background:#fff;
+  color:#29433e;
+}
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) .btn-secondary:hover:not(:disabled),
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) .btn-link:hover:not(:disabled) {
+  border-color:#aebfba;
+  background:#f5f8f7;
+}
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) .btn-danger {
+  border:1px solid #f0c7c2;
+  background:#fff8f7;
+  color:#a52b22;
+}
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) .btn-danger:hover:not(:disabled) {
+  border-color:#e5a9a2;
+  background:#fff0ee;
+}
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) .btn:focus-visible,
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) input:focus-visible,
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) select:focus-visible,
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) textarea:focus-visible {
+  outline:3px solid rgba(8,125,119,.22);
+  outline-offset:2px;
+}
+:is(.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+    .discovery-page,.election-detail-page,.candidate-profile-page,
+    .admin-election-detail,.admin-dashboard #tab-users) .btn:disabled {
+  border-color:#d8e1de;
+  background:#f0f3f2;
+  color:#7d8985;
+  box-shadow:none;
+  cursor:not-allowed;
+  opacity:1;
+}
+:is(.settings-page,.change-password-page) .password-toggle {
+  width:40px;
+  height:40px;
+  min-width:40px;
+  padding:0;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid transparent;
+  border-radius:8px;
+  background:transparent;
+  color:#50645f;
+}
+:is(.settings-page,.change-password-page) .password-toggle:hover,
+:is(.settings-page,.change-password-page) .password-toggle:focus-visible {
+  border-color:#d5e0dd;
+  background:#f3f7f6;
+}
+:is(.settings-page,.change-password-page) .password-toggle .ui-icon { width:18px;height:18px;flex-basis:18px; }
+:is(.settings-page,.change-password-page,.discovery-page,.election-detail-page,
+    .candidate-profile-page,.admin-election-detail) input:not([type="checkbox"]):not([type="radio"]),
+:is(.settings-page,.change-password-page,.discovery-page,.election-detail-page,
+    .candidate-profile-page,.admin-election-detail) select,
+:is(.settings-page,.change-password-page,.discovery-page,.election-detail-page,
+    .candidate-profile-page,.admin-election-detail) textarea,
+.admin-dashboard #tab-users .admin-user-controls input,
+.admin-dashboard #tab-users .admin-user-controls select {
+  min-height:42px;
+  padding:9px 12px;
+  border:1px solid #cbdad6;
+  border-radius:9px;
+  background-color:#fff;
+  color:#263c37;
+  font-family:inherit;
+  font-size:.9rem;
+  font-weight:400;
+  line-height:1.4;
+}
+:is(.settings-page,.change-password-page,.discovery-page,.election-detail-page,
+    .candidate-profile-page,.admin-election-detail) textarea { min-height:100px; }
+:is(.settings-page,.change-password-page,.discovery-page,.election-detail-page,
+    .candidate-profile-page,.admin-election-detail) input[type="checkbox"],
+:is(.settings-page,.change-password-page,.discovery-page,.election-detail-page,
+    .candidate-profile-page,.admin-election-detail) input[type="radio"] {
+  accent-color:#087d77;
+}
+.admin-dashboard #tab-users .admin-search-field { position:relative;display:block; }
+.admin-dashboard #tab-users .admin-search-field .ui-icon {
+  position:absolute;left:12px;top:50%;z-index:1;transform:translateY(-50%);color:#73847f;pointer-events:none;
+}
+.admin-dashboard #tab-users .admin-search-field input { width:100%;padding-left:38px; }
+.admin-dashboard #tab-users .admin-user-actions .btn { min-height:40px; }
+.topnav-refined .nav-user .btn {
+  min-height:40px;
+  padding:8px 12px;
+  border-radius:9px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  font-size:.84rem;
+  box-shadow:none;
+  transform:none;
+}
+.topnav-refined .nav-user .btn-primary { border:1px solid #087d77;background:#087d77;color:#fff; }
+.topnav-refined .nav-user .btn-link { border:1px solid #d5e0dd;background:#fff;color:#29433e; }
+.topnav-refined .nav-user .btn:hover { box-shadow:0 2px 7px rgba(7,93,87,.12); }
+.topnav-refined .nav-user .btn:focus-visible { outline:3px solid rgba(8,125,119,.22);outline-offset:2px; }
+.topnav-refined .nav-user .btn:disabled { border-color:#d8e1de;background:#f0f3f2;color:#7d8985;opacity:1;cursor:not-allowed; }
+.topnav-refined .nav-user .nav-profile-action svg { width:17px;height:17px;flex:0 0 17px; }
+.admin-dashboard #tab-orgs .ui-icon { width:16px;height:16px;flex:0 0 16px; }
+.admin-dashboard #tab-orgs .btn {
+  min-height:40px;padding:9px 14px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-family:inherit;font-size:.875rem;font-weight:600;line-height:1.2;text-decoration:none;box-shadow:none;transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease;
+}
+.admin-dashboard #tab-orgs .btn-primary { border:1px solid #087d77;background:#087d77;color:#fff; }
+.admin-dashboard #tab-orgs .btn-primary:hover:not(:disabled) { border-color:#066b66;background:#066b66; }
+.admin-dashboard #tab-orgs .btn-secondary,.admin-dashboard #tab-orgs .btn-link { border:1px solid #d5e0dd;background:#fff;color:#29433e; }
+.admin-dashboard #tab-orgs .btn-secondary:hover:not(:disabled),.admin-dashboard #tab-orgs .btn-link:hover:not(:disabled) { border-color:#aebfba;background:#f5f8f7; }
+.admin-dashboard #tab-orgs .btn-danger { border:1px solid #f0c7c2;background:#fff8f7;color:#a52b22; }
+.admin-dashboard #tab-orgs .btn-danger:hover:not(:disabled) { border-color:#e5a9a2;background:#fff0ee; }
+.admin-dashboard #tab-orgs .btn:focus-visible,.admin-dashboard #tab-orgs input:focus-visible,
+.admin-dashboard #tab-orgs select:focus-visible,.admin-dashboard #tab-orgs textarea:focus-visible { outline:3px solid rgba(8,125,119,.22);outline-offset:2px; }
+.admin-dashboard #tab-orgs input:not([type="checkbox"]),.admin-dashboard #tab-orgs select,.admin-dashboard #tab-orgs textarea {
+  min-height:42px;padding:9px 12px;border:1px solid #cbdad6;border-radius:9px;background:#fff;color:#263c37;font-family:inherit;font-size:.9rem;font-weight:400;line-height:1.4;
+}
+.admin-dashboard #tab-orgs input[type="checkbox"] { accent-color:#087d77; }

@@ -77,6 +77,25 @@ function arrowIcon() {
   return '<svg class="direction-arrow" aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h11M10 5l5 5-5 5"/></svg>';
 }
 
+const iconPaths = {
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="m3 3 18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.2 6.3C3.5 8.1 2 12 2 12s3.6 7 10 7a10 10 0 0 0 3-.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>',
+  pencil: '<path d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z"/>',
+  save: '<path d="M5 3h12l4 4v14H3V3h2Zm2 0v6h10V3M7 21v-8h10v8"/>',
+  search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  key: '<circle cx="8" cy="15" r="5"/><path d="m11.5 11.5 8-8 2 2-2 2 2 2-3 3-2-2-2 2"/>',
+  userOff: '<circle cx="10" cy="8" r="4"/><path d="M3 21v-2a7 7 0 0 1 12-4.9M19 8v6m-3-3h6"/>',
+  userOn: '<circle cx="10" cy="8" r="4"/><path d="M3 21v-2a7 7 0 0 1 11-5.7m1.5 4.2 2 2 4-4"/>',
+  close: '<path d="m18 6-12 12M6 6l12 12"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4m4-5 5 5 5-5m-5 5V3"/>',
+  arrowLeft: '<path d="m12 19-7-7 7-7M5 12h14"/>'
+};
+function icon(name, className = '') {
+  return `<svg class="ui-icon ${className}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${iconPaths[name] || ''}</svg>`;
+}
+
 function toast(message, type) {
   const region = document.getElementById('toast-region');
   if (!region || !message) return;
@@ -147,13 +166,23 @@ function dashboardPath(user) {
 }
 
 function bindPasswordToggles(form) {
+  const keepFrozenAuthDesign = !!form.closest('.login-form,.registration-form');
   form.querySelectorAll('[data-password-toggle]').forEach(button => {
+    const render = revealed => {
+      if (keepFrozenAuthDesign) button.textContent = revealed ? 'Hide' : 'Show';
+      else {
+        button.innerHTML = icon(revealed ? 'eyeOff' : 'eye');
+        button.setAttribute('aria-label', revealed ? 'Hide password' : 'Show password');
+        button.title = revealed ? 'Hide password' : 'Show password';
+      }
+      button.setAttribute('aria-pressed', String(revealed));
+    };
+    if (!keepFrozenAuthDesign) render(false);
     button.addEventListener('click', () => {
       const input = document.getElementById(button.getAttribute('aria-controls'));
       const reveal = input.type === 'password';
       input.type = reveal ? 'text' : 'password';
-      button.textContent = reveal ? 'Hide' : 'Show';
-      button.setAttribute('aria-pressed', String(reveal));
+      render(reveal);
     });
   });
 }
@@ -215,11 +244,12 @@ const app = document.getElementById('app');
 
 function navHtml() {
   const u = state.user;
+  const preserveFrozenNavArrow = ['home','about','login','register','results','resultsIndex'].includes(state.view);
   const links = [['#/', 'Home'], ['#/elections', 'Elections'], ['#/how-it-works', 'How it works'], ['#/results', 'Results'], ['#/about', 'About']];
   if (u && u.role === 'voter') links.splice(1, 0, ['#/dashboard', 'Dashboard']);
   if (u && (u.role === 'org_admin' || u.role === 'platform_admin')) links.splice(1, 0, ['#/admin', 'Administration']);
   if (u && u.role === 'observer') links.splice(1, 0, ['#/observer', 'Observer view']);
-  let html = '<nav class="topnav" aria-label="Main navigation">';
+  let html = `<nav class="topnav${preserveFrozenNavArrow ? '' : ' topnav-refined'}" aria-label="Main navigation">`;
   html += '<a class="brand" href="#/" aria-label="ElectraVote home"><img class="brand-logo-image" src="/assets/electravote-logo-light.png" alt="ElectraVote"></a>';
   html += '<div class="nav-links">';
   for (const [href, label] of links) {
@@ -238,7 +268,7 @@ function navHtml() {
     html += '<button class="btn btn-link nav-profile-action" id="btn-logout"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3H4.5A1.5 1.5 0 0 0 3 4.5v11A1.5 1.5 0 0 0 4.5 17H8M11 6l4 4-4 4M7 10h8"/></svg><span>Log out</span></button>';
   } else {
     html += '<a class="btn btn-link nav-signin" href="#/login">Log in</a>';
-    html += `<a class="btn btn-primary nav-start" href="#/register">Get started ${arrowIcon()}</a>`;
+    html += `<a class="btn btn-primary nav-start" href="#/register">Get started${preserveFrozenNavArrow ? ' ' + arrowIcon() : ''}</a>`;
   }
   html += '</div></nav>';
   return html;
@@ -840,7 +870,7 @@ async function renderElectionDetail(view) {
     }
   } else if (!state.user) {
     if (isLive) {
-      ballotStatusBanner = '<div class="election-login-callout"><div class="banner banner-info">Log in with an eligible voter account to participate in this election.</div><div class="btn-row"><a class="btn btn-primary" href="#/login">Log in to vote ' + arrowIcon() + '</a></div></div>';
+      ballotStatusBanner = '<div class="election-login-callout"><div class="banner banner-info">Log in with an eligible voter account to participate in this election.</div><div class="btn-row"><a class="btn btn-primary" href="#/login">Log in to vote</a></div></div>';
     } else if (phase === 'upcoming') {
       ballotStatusBanner = '<div class="banner banner-muted">Voting opens soon.</div>';
     } else if (e.status === 'published' || (e.status === 'archived' && e.resultsPublic)) {
@@ -1175,20 +1205,20 @@ async function renderAdmin(view) {
       </div>
       ${state.user.role === 'platform_admin' ? `
       <div id="tab-orgs" class="tab-panel">
-        <div class="admin-section-heading"><div><h2>Organizations</h2><p>Manage organization settings and registration.</p></div><button class="btn btn-primary" id="btn-new-org" type="button" aria-expanded="false" aria-controls="form-new-org">+ New organization</button></div>
+        <div class="admin-section-heading"><div><h2>Organizations</h2><p>Manage organization settings and registration.</p></div><button class="btn btn-primary" id="btn-new-org" type="button" aria-expanded="false" aria-controls="form-new-org">${icon('plus')}<span>New organization</span></button></div>
         <form id="form-new-org" class="stack-form panel" hidden>
           <label>Name<input type="text" name="name" maxlength="100" required></label>
           <label>Slug (URL-safe identifier)<input type="text" name="slug" maxlength="32" required></label>
           <label class="check-label"><input type="checkbox" name="allowSelfRegistration" checked>
             Allow public self-registration into this organization</label>
           <div class="error-box" id="no-error" hidden></div>
-          <div class="btn-row"><button type="submit" class="btn btn-primary">Create</button>
+          <div class="btn-row"><button type="submit" class="btn btn-primary">${icon('plus')}<span>Create</span></button>
           <button type="button" class="btn btn-link" id="no-cancel">Cancel</button></div>
         </form>
         <div id="org-list" class="table-wrap"><div class="empty">Loading…</div></div>
       </div>` : ''}
       <div id="tab-users" class="tab-panel">
-        <div class="admin-section-heading"><div><h2>Users</h2><p>Manage accounts, roles and access.</p></div><button class="btn btn-primary" id="btn-new-user" type="button" aria-expanded="false" aria-controls="form-new-user">+ New user</button></div>
+        <div class="admin-section-heading"><div><h2>Users</h2><p>Manage accounts, roles and access.</p></div><button class="btn btn-primary" id="btn-new-user" type="button" aria-expanded="false" aria-controls="form-new-user">${icon('plus')}<span>New user</span></button></div>
         <div id="admin-users-live-alert"></div>
         <form id="form-new-user" class="stack-form panel" hidden>
           <label>Username<input type="text" name="username" maxlength="32" required></label>
@@ -1210,7 +1240,7 @@ async function renderAdmin(view) {
           <div class="btn-row"><button type="submit" class="btn btn-primary">Create user</button>
           <button type="button" class="btn btn-link" id="nu-cancel">Cancel</button></div>
         </form>
-        <div class="admin-user-controls"><label>Search users<input id="admin-user-search" type="search" placeholder="Search username or display name"></label><label>Role<select id="admin-user-role"><option value="all">All roles</option><option value="voter">Voter</option><option value="org_admin">Organization admin</option><option value="platform_admin">Platform admin</option><option value="observer">Observer</option></select></label><label>Status<select id="admin-user-status"><option value="all">All accounts</option><option value="active">Active</option><option value="disabled">Disabled</option></select></label><label>Sort by<select id="admin-user-sort"><option value="username">Username</option><option value="displayName">Display name</option><option value="role">Role</option></select></label></div>
+        <div class="admin-user-controls"><label>Search users<span class="admin-search-field">${icon('search')}<input id="admin-user-search" type="search" placeholder="Search username or display name"></span></label><label>Role<select id="admin-user-role"><option value="all">All roles</option><option value="voter">Voter</option><option value="org_admin">Organization admin</option><option value="platform_admin">Platform admin</option><option value="observer">Observer</option></select></label><label>Status<select id="admin-user-status"><option value="all">All accounts</option><option value="active">Active</option><option value="disabled">Disabled</option></select></label><label>Sort by<select id="admin-user-sort"><option value="username">Username</option><option value="displayName">Display name</option><option value="role">Role</option></select></label></div>
         <div id="user-list" class="table-wrap"><div class="loading-state">Loading users…</div></div>
         <dialog id="admin-password-dialog" class="admin-password-dialog" aria-labelledby="admin-password-title">
           <div class="admin-password-form">
@@ -1438,7 +1468,7 @@ async function renderAdmin(view) {
       const orgs = data.orgs || [];
       orgList.innerHTML = orgs.length === 0 ? '<div class="empty-state"><h2>No organizations yet</h2><p>Create an organization to start managing its elections and users.</p></div>' :
         `<table><thead><tr><th>ID</th><th>Name</th><th>Slug</th><th>Self-registration</th><th>Actions</th></tr></thead><tbody>` +
-        orgs.map(o => `<tr><td data-label="ID">${o.id}</td><td data-label="Name">${escapeHtml(o.name)}</td><td data-label="Slug"><code>${escapeHtml(o.slug)}</code></td><td data-label="Self-registration"><span class="pill ${o.allowSelfRegistration ? 'pill-success' : 'pill-muted'}">${o.allowSelfRegistration ? 'Enabled' : 'Disabled'}</span></td><td data-label="Actions"><div class="btn-row"><button class="btn btn-secondary" type="button" data-org-edit="${o.id}" aria-expanded="false" aria-controls="org-edit-${o.id}">Edit settings</button><button class="btn btn-danger" type="button" data-org-delete="${o.id}" data-name="${escapeHtml(o.name)}">Delete</button></div><form id="org-edit-${o.id}" class="admin-org-edit" data-org-form="${o.id}" hidden><label>Name<input name="name" maxlength="100" value="${escapeHtml(o.name)}" required></label><label>Slug<input name="slug" maxlength="32" value="${escapeHtml(o.slug)}" required></label><label class="check-label"><input type="checkbox" name="allowSelfRegistration" ${o.allowSelfRegistration ? 'checked' : ''}> Allow self-registration</label><div class="btn-row"><button class="btn btn-primary" type="submit">Save settings</button><button class="btn btn-link" type="button" data-org-cancel="${o.id}">Cancel</button></div><div class="error-box" hidden></div></form></td></tr>`).join('') +
+        orgs.map(o => `<tr><td data-label="ID">${o.id}</td><td data-label="Name">${escapeHtml(o.name)}</td><td data-label="Slug"><code>${escapeHtml(o.slug)}</code></td><td data-label="Self-registration"><span class="pill ${o.allowSelfRegistration ? 'pill-success' : 'pill-muted'}">${o.allowSelfRegistration ? 'Enabled' : 'Disabled'}</span></td><td data-label="Actions"><div class="btn-row"><button class="btn btn-secondary" type="button" data-org-edit="${o.id}" aria-expanded="false" aria-controls="org-edit-${o.id}">${icon('pencil')}<span>Edit settings</span></button><button class="btn btn-danger" type="button" data-org-delete="${o.id}" data-name="${escapeHtml(o.name)}">${icon('trash')}<span>Delete</span></button></div><form id="org-edit-${o.id}" class="admin-org-edit" data-org-form="${o.id}" hidden><label>Name<input name="name" maxlength="100" value="${escapeHtml(o.name)}" required></label><label>Slug<input name="slug" maxlength="32" value="${escapeHtml(o.slug)}" required></label><label class="check-label"><input type="checkbox" name="allowSelfRegistration" ${o.allowSelfRegistration ? 'checked' : ''}> Allow self-registration</label><div class="btn-row"><button class="btn btn-primary" type="submit">${icon('save')}<span>Save settings</span></button><button class="btn btn-link" type="button" data-org-cancel="${o.id}">Cancel</button></div><div class="error-box" hidden></div></form></td></tr>`).join('') +
         '</tbody></table>';
       orgList.querySelectorAll('[data-org-edit]').forEach(button => button.addEventListener('click', () => {
         const form = document.getElementById(`org-edit-${button.dataset.orgEdit}`);
@@ -1503,7 +1533,7 @@ async function renderAdmin(view) {
     if (!adminUsers.length) { userList.innerHTML = '<div class="empty-state"><h2>No users available</h2></div>'; return; }
     if (!filtered.length) { userList.innerHTML = '<div class="empty-state"><h2>No matching users</h2><p>Change your search or filters.</p></div>'; return; }
     userList.innerHTML = `<table class="admin-user-table"><thead><tr><th>ID</th><th>Username</th><th>Display name</th><th>Role</th><th>Organization</th><th>Status</th><th>Actions</th></tr></thead><tbody>` +
-      shown.map(u => `<tr><td data-label="ID">${u.id}</td><td data-label="Username"><strong>${escapeHtml(u.username)}</strong></td><td data-label="Display name">${escapeHtml(u.displayName)}</td><td data-label="Role"><span class="user-role-pill">${roleLabel(u.role)}</span></td><td data-label="Organization">${escapeHtml(adminOrganizationNames[u.orgId] || (u.orgId || '—'))}</td><td data-label="Status">${u.disabled ? '<span class="pill pill-warn">Disabled</span>' : '<span class="pill pill-success">Active</span>'}</td><td data-label="Actions">${u.id !== state.user.id ? `<div class="admin-user-actions"><button class="btn btn-secondary" type="button" data-reset-user="${u.id}" aria-label="Reset password for ${escapeHtml(u.username)}">Reset password</button><button class="btn btn-secondary" type="button" data-disable="${u.id}" data-name="${escapeHtml(u.username)}">${u.disabled ? 'Enable account' : 'Disable account'}</button>${u.role !== 'platform_admin' ? `<button class="btn btn-danger" type="button" data-delete-user="${u.id}" data-name="${escapeHtml(u.username)}" ${u.disabled ? '' : 'disabled title="Disable this account before deleting it" aria-label="Delete account; disable this account first"'}>Delete account</button>` : ''}</div>` : '<span class="muted small">Current account</span>'}</td></tr>`).join('') + '</tbody></table>';
+      shown.map(u => `<tr><td data-label="ID">${u.id}</td><td data-label="Username"><strong>${escapeHtml(u.username)}</strong></td><td data-label="Display name">${escapeHtml(u.displayName)}</td><td data-label="Role"><span class="user-role-pill">${roleLabel(u.role)}</span></td><td data-label="Organization">${escapeHtml(adminOrganizationNames[u.orgId] || (u.orgId || '—'))}</td><td data-label="Status">${u.disabled ? '<span class="pill pill-warn">Disabled</span>' : '<span class="pill pill-success">Active</span>'}</td><td data-label="Actions">${u.id !== state.user.id ? `<div class="admin-user-actions"><button class="btn btn-secondary" type="button" data-reset-user="${u.id}" aria-label="Reset password for ${escapeHtml(u.username)}">${icon('key')}<span>Reset password</span></button><button class="btn btn-secondary" type="button" data-disable="${u.id}" data-name="${escapeHtml(u.username)}">${icon(u.disabled ? 'userOn' : 'userOff')}<span>${u.disabled ? 'Enable account' : 'Disable account'}</span></button>${u.role !== 'platform_admin' ? `<button class="btn btn-danger" type="button" data-delete-user="${u.id}" data-name="${escapeHtml(u.username)}" ${u.disabled ? '' : 'disabled title="Disable this account before deleting it" aria-label="Delete account; disable this account first"'}>${icon('trash')}<span>Delete account</span></button>` : ''}</div>` : '<span class="muted small">Current account</span>'}</td></tr>`).join('') + '</tbody></table>';
     if (filtered.length > shown.length) userList.innerHTML += '<button class="btn btn-secondary" id="admin-user-load-more">Load more</button>';
     const more = document.getElementById('admin-user-load-more');
     if (more) more.addEventListener('click',() => { adminUserPageSize += 10; drawAdminUsers(); });
@@ -2062,7 +2092,7 @@ async function renderAdminElection(view) {
     candList.innerHTML = cands.length === 0 ? '<div class="empty">No ballot options yet.</div>' :
       `<table><thead><tr><th>#</th><th>Name</th><th>Party</th><th>Description</th>${e.status === 'draft' ? '<th>Actions</th>' : ''}</tr></thead><tbody>` +
       cands.map(c => `<tr><td>${c.position}</td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.party || '—')}</td><td>${escapeHtml(c.description || '—')}</td>` +
-      (e.status === 'draft' ? `<td><div class="candidate-admin-actions"><button class="btn btn-secondary" type="button" data-edit="${c.id}" aria-expanded="false">Edit</button><button class="btn btn-link btn-danger" data-remove="${c.id}" data-name="${escapeHtml(c.name)}">Remove</button></div><form class="candidate-edit-form" data-edit-form="${c.id}" hidden><label>Name<input name="name" maxlength="200" value="${escapeHtml(c.name)}" required></label><label>Party / affiliation<input name="party" maxlength="200" value="${escapeHtml(c.party)}"></label><label>Description<textarea name="description" maxlength="2000" rows="3">${escapeHtml(c.description)}</textarea></label><div class="btn-row"><button class="btn btn-primary" type="submit">Save changes</button></div></form></td>` : '') + '</tr>').join('') +
+      (e.status === 'draft' ? `<td><div class="candidate-admin-actions"><button class="btn btn-secondary" type="button" data-edit="${c.id}" aria-expanded="false">${icon('pencil')}<span>Edit</span></button><button class="btn btn-link btn-danger" data-remove="${c.id}" data-name="${escapeHtml(c.name)}">${icon('trash')}<span>Remove</span></button></div><form class="candidate-edit-form" data-edit-form="${c.id}" hidden><label>Name<input name="name" maxlength="200" value="${escapeHtml(c.name)}" required></label><label>Party / affiliation<input name="party" maxlength="200" value="${escapeHtml(c.party)}"></label><label>Description<textarea name="description" maxlength="2000" rows="3">${escapeHtml(c.description)}</textarea></label><div class="btn-row"><button class="btn btn-primary" type="submit">${icon('save')}<span>Save changes</span></button></div></form></td>` : '') + '</tr>').join('') +
       '</tbody></table>';
     candList.querySelectorAll('[data-edit]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -2138,7 +2168,7 @@ async function renderAdminElection(view) {
     eligList.innerHTML = users.length === 0 ? '<div class="empty">No voters on the list yet. Add users who should be allowed to vote in this election.</div>' :
       `<table><thead><tr><th>ID</th><th>Username</th><th>Display name</th>${e.status === 'draft' ? '<th>Actions</th>' : ''}</tr></thead><tbody>` +
       users.map(u => `<tr><td>${u.id}</td><td>${escapeHtml(u.username)}</td><td>${escapeHtml(u.displayName)}</td>
-        ${e.status === 'draft' ? `<td><button class="btn btn-link btn-danger" data-revoke="${u.id}">Remove</button></td>` : ''}</tr>`).join('') +
+        ${e.status === 'draft' ? `<td><button class="btn btn-link btn-danger" data-revoke="${u.id}">${icon('trash')}<span>Remove</span></button></td>` : ''}</tr>`).join('') +
       '</tbody></table>';
     eligList.querySelectorAll('[data-revoke]').forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -2268,7 +2298,7 @@ function renderSettings(view) {
           </div>
           <p class="muted small">You can sign in using either your username or your display name.</p>
           <div class="error-box" id="profile-name-error" hidden></div>
-          <button type="submit" class="btn btn-primary settings-action"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 14.8-.7 3 3-.7L16.8 7.6a2.1 2.1 0 0 0-3-3L3 14.8Z"/><path d="m12.5 5.9 3 3"/></svg><span>Save profile</span></button>
+          <button type="submit" class="btn btn-primary settings-action">${icon('save')}<span>Save profile</span></button>
           <button type="button" id="cancel-profile-name" class="btn btn-link">Cancel changes</button>
         </form>
       </section>
@@ -2284,7 +2314,7 @@ function renderSettings(view) {
         <label>New password (min 8 chars)<span class="password-input-wrap"><input id="settings-new-password" type="password" name="newPassword" minlength="8" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-toggle aria-controls="settings-new-password" aria-pressed="false">Show</button></span></label>
         <label>Confirm new password<span class="password-input-wrap"><input id="settings-confirm-password" type="password" name="confirmPassword" minlength="8" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-toggle aria-controls="settings-confirm-password" aria-pressed="false">Show</button></span></label>
         <div class="error-box" id="pwd-error" hidden></div>
-        <button type="submit" class="btn btn-primary settings-action"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="9" rx="2"/><path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M10 12v2"/></svg><span>Update password</span></button>
+        <button type="submit" class="btn btn-primary settings-action">${icon('save')}<span>Update password</span></button>
       </form>
       </section>
     </section>`;
@@ -2379,7 +2409,7 @@ function renderChangePassword(view) {
           <label>New password (min 8 chars)<span class="password-input-wrap"><input id="forced-new-password" type="password" name="newPassword" minlength="8" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-toggle aria-controls="forced-new-password" aria-pressed="false">Show</button></span></label>
           <label>Confirm new password<span class="password-input-wrap"><input id="forced-confirm-password" type="password" name="confirmPassword" minlength="8" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-toggle aria-controls="forced-confirm-password" aria-pressed="false">Show</button></span></label>
           <div class="error-box" id="forced-pwd-error" hidden></div>
-          <button type="submit" class="btn btn-primary settings-action"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="8.5" width="12" height="9" rx="2"/><path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M10 12v2"/></svg><span>Set new password</span></button>
+          <button type="submit" class="btn btn-primary settings-action">${icon('save')}<span>Set new password</span></button>
         </form>
       </section>
     </section>`;

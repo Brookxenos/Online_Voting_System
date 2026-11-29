@@ -1903,3 +1903,13 @@
 - **Data/business logic:** No schema, route, authentication, permission, or business-rule changes. Interfaces render existing API data.
 - **Known limitation:** Browser screenshots were not captured for every redesigned route in this pass. Test suite verifies role behavior and static UI hooks; responsive styles are scoped and breakpoint-based.
 - **Next exact task:** If continuing, capture populated voter, observer, account-settings, election-detail, and admin-user views at desktop/tablet/mobile sizes and correct any specific visual defects.
+
+### 2026-11-29 --- Codex --- Global controls and action icon consistency
+
+- **Status:** Implemented a shared scoped control system across redesigned pages and the Administration Users exception. Frozen public/auth pages and the main Administration overview retain their prior styling.
+- **Summary:** Standardized redesigned-page button sizing, teal/neutral/danger variants, focus and disabled states, form field sizing, checkbox/radio accent, and password toggle presentation. Password toggles use accessible eye/eye-off icons on account settings and forced password change; frozen Login and Registration retain their original text controls. Added consistent plus, search, key, enable/disable user, trash, edit and save icons to the redesigned Users and Organizations panes, candidate management, eligibility actions, and account forms. Removed non-directional arrows from actions/navigation on redesigned routes while preserving them on frozen views. No API, permissions, backend, or data behavior changed.
+- **Files changed:** `web/app.js`, `web/style.css`, `PROGRESS_LOG.md`.
+- **Commands and results:** `make -j2` passed (up to date); `node --check web/app.js` passed; `git diff --check` passed. Initial `make test` was blocked by sandbox localhost socket restrictions. Approved rerun passed all 250 checks, 0 failures.
+- **Security/privacy implications:** Presentation-only changes; no authentication, permission, API, persistence, or ballot behavior changes. Icon-only password visibility controls have accessible labels and titles; other actions retain visible text labels.
+- **Known gaps:** Connected browser host is unavailable, so this pass could not capture fresh screenshots of every redesigned role at desktop/tablet/mobile widths. Existing smoke suite verifies role and workflow behavior, but does not automate all new visual states.
+- **Next exact task:** When a browser session is available, inspect populated voter, observer, settings/password, election detail, and Users pages at desktop and phone widths; correct any concrete visual issues.
