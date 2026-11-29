@@ -1913,3 +1913,11 @@
 - **Security/privacy implications:** Presentation-only changes; no authentication, permission, API, persistence, or ballot behavior changes. Icon-only password visibility controls have accessible labels and titles; other actions retain visible text labels.
 - **Known gaps:** Connected browser host is unavailable, so this pass could not capture fresh screenshots of every redesigned role at desktop/tablet/mobile widths. Existing smoke suite verifies role and workflow behavior, but does not automate all new visual states.
 - **Next exact task:** When a browser session is available, inspect populated voter, observer, settings/password, election detail, and Users pages at desktop and phone widths; correct any concrete visual issues.
+
+### 2026-11-29 --- Codex --- Match signed-out Login action to navbar
+
+- **Status:** Fixed the Login link’s white background mismatch on About and How it works routes with a shared final navbar rule. It now uses the same translucent fill, teal border, and hover treatment as the other nav actions.
+- **Files changed:** `web/style.css`, `PROGRESS_LOG.md`.
+- **Validation:** `git diff --check` and `node --check web/app.js` passed. Full `make test` had just passed 250 checks before this CSS-only fix. Connected browser access is unavailable, and local headless Chrome could not launch because the host blocks Crashpad sockets, so no rendered screenshot was captured.
+- **Security/privacy implications:** CSS-only change; no functionality, authentication, or permissions changed. Existing modified SQLite shared-memory sidecar remains untouched and excluded from the commit.
+- **Next exact task:** Review the navbar on About and How it works in the browser when browser access is available.

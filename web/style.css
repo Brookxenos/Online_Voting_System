@@ -3581,3 +3581,21 @@ img, svg, video, canvas { max-width:100%; }
   min-height:42px;padding:9px 12px;border:1px solid #cbdad6;border-radius:9px;background:#fff;color:#263c37;font-family:inherit;font-size:.9rem;font-weight:400;line-height:1.4;
 }
 .admin-dashboard #tab-orgs input[type="checkbox"] { accent-color:#087d77; }
+
+/* Keep the signed-out Login action visually aligned with the other nav items
+   on About and How it works as well as the redesigned application routes. */
+.topnav .nav-user .nav-signin {
+  border:1px solid #78CDD7;
+  background:rgba(255,255,255,.08);
+  color:#FFFFFA;
+  box-shadow:0 2px 7px rgba(8,126,139,.2);
+  text-shadow:none;
+}
+.topnav .nav-user .nav-signin:hover,
+.topnav .nav-user .nav-signin:focus-visible {
+  border-color:#14FFEC;
+  background:rgba(20,255,236,.1);
+  color:#14FFEC;
+  box-shadow:0 8px 18px rgba(20,255,236,.2);
+  text-decoration:none;
+}
