@@ -290,6 +290,20 @@ void Store::updateOrganization(long long id, const std::string& name, const std:
              {name, slug, allowSelfRegistration ? "1" : "0", std::to_string(id)});
 }
 
+Store::DeleteOrganizationResult Store::deleteOrganizationSafely(long long id) {
+    DeleteOrganizationResult result = DeleteOrganizationResult::NotFound;
+    db_.tx([&] {
+        auto org = db_.query("SELECT id FROM organizations WHERE id=?", {std::to_string(id)});
+        if (org.empty()) return;
+        auto users = db_.query("SELECT id FROM users WHERE org_id=? LIMIT 1", {std::to_string(id)});
+        auto elections = db_.query("SELECT id FROM elections WHERE org_id=? LIMIT 1", {std::to_string(id)});
+        if (!users.empty() || !elections.empty()) { result = DeleteOrganizationResult::HasRecords; return; }
+        db_.exec("DELETE FROM organizations WHERE id=?", {std::to_string(id)});
+        result = DeleteOrganizationResult::Deleted;
+    });
+    return result;
+}
+
 // ---------------------------------------------------------------------------
 // Users
 // ---------------------------------------------------------------------------

@@ -39,6 +39,7 @@ are not discoverable after migration unless opted in.
 | --- | --- | --- | --- |
 | `GET /api/orgs` | Authenticated; platform admin sees all, others their organization | — | `orgs` |
 | `POST /api/orgs` | Platform admin | `name`, `slug`, optional `allowSelfRegistration` | Created `org`; 409 duplicate slug |
+| `DELETE /api/orgs/:id` | Platform admin | — | Deletes only an organization with no linked users or elections; 404 missing organization, 409 linked records. Deletion is audited. |
 | `GET /api/elections` | Authenticated | — | Elections visible to the session; voters also receive `eligible` and `hasVoted` |
 | `POST /api/elections` | Platform admin or organization admin for `orgId` | `orgId`, `name`, optional `description`, `discoverable`, `showLiveResults`, `startAt`, `endAt` | Created draft election |
 | `GET /api/elections/:id` | Authenticated and election-visible | — | Election, candidates, permitted participation state |

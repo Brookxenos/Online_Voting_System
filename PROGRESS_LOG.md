@@ -1817,3 +1817,51 @@
 - **Security/privacy implications:** Organization scope and platform-admin protection remain enforced server-side. No password is logged or returned; reset sessions are revoked. Linked ballot and audit history is preserved. Tombstone account IDs remain in SQLite to satisfy election foreign keys.
 - **Known limitations:** Browser access host is unavailable, so manual visual checks of checkbox alignment, modal interaction/copy, and mobile rendering were not possible. Tests used temporary databases; the user's runtime DB was not intentionally opened or modified. Migration 4 applies automatically the next time the application initializes that DB. Next-login password change is not enforced by the current schema.
 - **Exact next task:** Review the password reset modal, user deletion/retention notices, checkbox alignment, and responsive user rows in a browser at desktop/mobile widths; decide separately whether a schema-backed forced password change is desired.
+
+### 2026-11-28 --- Codex --- Existing project diagnostic
+
+- **Status:** No reproducible application failure identified from the general request to "fix the problem"; no application source changes made.
+- **Approved scope:** Current post-implementation review of the existing C++17/SQLite backend and vanilla frontend. No stack or phase change inferred.
+- **Files changed:** `PROGRESS_LOG.md` only.
+- **Inspection:** Read `AGENTS.md`, `PROJECT_CONTEXT.md`, and this log; checked repository status, `Makefile`, `README.md`, and current smoke tests. Worktree was clean before this diagnostic. Tests use temporary databases; runtime `data/openvote.db` was not accessed intentionally.
+- **Commands run:** `make -j2` (passed; already up to date); `node --check web/app.js` (passed); `bash -n tests/smoke.sh` (passed); `git diff --check` (passed); `make test` (sandbox run could not bind localhost, approved rerun with localhost socket access passed).
+- **Tests:** AuthService, lifecycle-integrity, and VotingService tests passed; HTTP smoke suite passed all 236 assertions (0 failures). The complete `make test` target exited 0.
+- **Security/privacy implications:** No application, authorization, schema, ballot, or runtime data changes. Smoke test used an isolated temporary database. No claims about election readiness or anonymity.
+- **Known issues:** User did not identify a specific defect or symptom, and the documented test suite did not reproduce one. Browser visual walkthrough remains pending per prior handoff.
+- **Exact next task:** Provide the failing screen/action, expected behavior, actual behavior, and any error text or reproduction steps; then fix that concrete issue within the current approved phase.
+
+### 2026-11-29 --- Codex --- UI refinement and guarded organization deletion
+
+- **Status:** Added candidate deselection, deduplicated single inline feedback, responsive organization rows and account settings layout, plus organization deletion restricted to empty organizations and platform administrators.
+- **Approved scope:** Owner request for UI/UX refinement, notifications, organization delete, responsive layout, and candidate selection behavior. Existing C++17/SQLite/vanilla JS stack retained.
+- **Files changed in this task:** `src/api.cpp`, `src/store.cpp`, `src/store.h`, `web/app.js`, `web/style.css`, `tests/smoke.sh`; this handoff entry appended without replacing prior owner-local log edits.
+- **Data decision:** No migration. Organization deletion is transactionally limited to records with no users and no elections; existing linked records cannot be cascaded or erased. Platform-admin authorization is enforced in the route. Audit stores the organization ID, not personal data.
+- **Commands:** `make -j2` passed; `node --check web/app.js`, `bash -n tests/smoke.sh`, and `git diff --check` passed. `make test` failed with 225 passed / 16 failed. Added organization delete checks passed; later failures are in existing voting concurrency authentication, election lifecycle IDs/authorization, and purge expectation assertions. Full details captured at `/tmp/electravote-make-test.log`.
+- **Known gaps:** Admin dashboard and user pages have targeted responsive refinements, not a complete visual redesign. Notification replacement is still toast-region-based rather than inline in each relevant form/page. No automated browser interaction test covers deselection. The full suite has unresolved failures; investigate the smoke test's shared identity/cookie and election fixture assumptions before claiming completion.
+- **Next exact task:** Trace the first failing smoke assertion and its fixture setup; correct any verified fixture/source mismatch, then add browser-level verification of candidate select/deselect and finish admin/account component consistency without altering existing design identity.
+
+### 2026-11-29 --- Codex --- Correct organization fixture IDs and retest
+
+- **Status:** Resolved the test cascade caused by the new organization deletion scenario. The test intentionally consumes and deletes organization ID 3; the subsequent race fixture now uses ID 4 rather than referencing the deleted row.
+- **Files changed:** `tests/smoke.sh`, `PROGRESS_LOG.md`.
+- **Commands:** `make test` passed with localhost socket access; output captured in `/tmp/electravote-make-test.log`.
+- **Tests:** 241 passed, 0 failed. Organization deletion authorization and empty/linked-record behaviors passed alongside concurrency, election lifecycle, purge, and audit assertions.
+- **Next exact task:** Perform a browser walkthrough at desktop and mobile widths for the admin/user pages, organization delete confirmation/error feedback, and candidate select/deselect interaction; then address any concrete visual defects.
+
+### 2026-11-29 --- Codex --- Admin/account consistency pass
+
+- **Status:** Added shared admin tabs, section headings, form control, table spacing, focus, danger-action, and settings-page responsive refinements while retaining the existing ElectraVote palette and components. Documented the organization DELETE contract.
+- **Files changed:** `web/style.css`, `API.md`, `PROGRESS_LOG.md`.
+- **Commands:** `make -j2` (up to date); `node --check web/app.js`, `bash -n tests/smoke.sh`, `git diff --check` (passed).
+- **Verification:** Full suite passed in preceding run: 241 passed, 0 failed. UI visual browser QA was not performed.
+- **Known gaps:** No browser walkthrough/screenshot across viewport sizes; no browser automation tests for candidate selection toggling. Existing data sidecars and pre-existing progress log changes remain untouched.
+- **Next exact task:** Open the app in a desktop and mobile browser and visually verify admin tabs/forms/tables, settings layout, organization delete error/success feedback, and candidate select/deselect states.
+
+### 2026-11-29 --- Codex --- Local browser visual and interaction verification
+
+- **Status:** Completed visual verification using installed headless Chrome and an isolated temporary SQLite database after the connected browser host remained unavailable. Inspected authenticated admin dashboard at 1440x1000, 768x1024, and 390x844; inspected account settings at 390x844. Verified candidate interaction against an actual open election: first click sets `aria-checked=true`; second click sets it to false and removes `.selected`.
+- **Temporary artifacts:** screenshots and database under `/tmp/electravote-*`; not runtime election data. No test credentials were reused outside the temporary local instance.
+- **Results:** Admin layout remains legible at all three tested widths; account settings mobile header and profile fields fit the viewport. Candidate deselection verified. Organization deletion success/guard/authorization already passed in HTTP smoke tests.
+- **Commands:** Existing `make test` verification remains 241 passed / 0 failed; syntax/build/diff checks passed. Browser host unavailable, local Chrome used as fallback.
+- **Outstanding:** No separate authenticated voter dashboard was visually captured; dashboard and account page share responsive styles, but visual QA can be extended if an organization voter seed is needed.
+- **Next exact task:** Optional review of a populated voter dashboard at phone width; no known blocker in the requested changes remains.

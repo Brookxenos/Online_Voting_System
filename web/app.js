@@ -79,13 +79,16 @@ function arrowIcon() {
 
 function toast(message, type) {
   const region = document.getElementById('toast-region');
+  if (!region || !message) return;
+  const existing = region.querySelector('.inline-feedback');
+  if (existing && existing.textContent === String(message)) return;
+  region.replaceChildren();
   const el = document.createElement('div');
-  el.className = 'toast toast-' + (type || 'info');
-  el.setAttribute('role', 'status');
+  el.className = 'inline-feedback inline-feedback-' + (type || 'info');
+  el.setAttribute('role', type === 'error' ? 'alert' : 'status');
   el.textContent = message;
   region.appendChild(el);
-  setTimeout(() => { el.classList.add('toast-out'); }, 3500);
-  setTimeout(() => { el.remove(); }, 4200);
+  setTimeout(() => { if (el.isConnected) el.remove(); }, 4200);
 }
 
 function fmtStatus(status) {
@@ -864,25 +867,35 @@ async function renderElectionDetail(view) {
   if (isLive) {
     const castBtn = document.getElementById('btn-cast');
     const select = (card) => {
+      const candidateId = Number(card.getAttribute('data-cid'));
+      if (state.selectedCandidate === candidateId) {
+        card.classList.remove('selected');
+        card.setAttribute('aria-checked', 'false');
+        state.selectedCandidate = null;
+        if (castBtn) castBtn.disabled = true;
+        const review = document.getElementById('vote-review');
+        if (review) review.hidden = true;
+        return;
+      }
       view.querySelectorAll('.candidate-card').forEach(el => {
         el.classList.remove('selected');
         el.setAttribute('aria-checked', 'false');
       });
       card.classList.add('selected');
       card.setAttribute('aria-checked', 'true');
-      state.selectedCandidate = Number(card.getAttribute('data-cid'));
+      state.selectedCandidate = candidateId;
       const candName = card.querySelector('.candidate-name').textContent;
       const reviewChoice = document.getElementById('vote-review-candidate');
       if (reviewChoice) reviewChoice.textContent = candName;
       if (castBtn) {
         castBtn.disabled = false;
-        toast('Selected: ' + candName + '. Press “Review selection” to proceed.');
+        toast('Selection ready. Review before submitting.');
       } else if (!state.user) {
-        toast('Selected: ' + candName + '. Please log in to cast your ballot.');
+        toast('Selection preview only. Log in to cast a ballot.');
       } else if (isVoter && !e.eligible) {
-        toast('Selected: ' + candName + '. (Note: Your account is not on the voter list for this election.)');
+        toast('Selection preview only. Your account is not eligible for this election.');
       } else {
-        toast('Selected: ' + candName + '. (Preview mode — administrator accounts cannot cast official ballots.)');
+        toast('Selection preview only. Administrator accounts cannot cast ballots.');
       }
     };
     view.querySelectorAll('.candidate-card').forEach(card => {
@@ -1388,12 +1401,27 @@ async function renderAdmin(view) {
       const orgs = data.orgs || [];
       orgList.innerHTML = orgs.length === 0 ? '<div class="empty-state"><h2>No organizations yet</h2><p>Create an organization to start managing its elections and users.</p></div>' :
         `<table><thead><tr><th>ID</th><th>Name</th><th>Slug</th><th>Self-registration</th><th>Actions</th></tr></thead><tbody>` +
-        orgs.map(o => `<tr><td>${o.id}</td><td>${escapeHtml(o.name)}</td><td><code>${escapeHtml(o.slug)}</code></td><td><span class="pill ${o.allowSelfRegistration ? 'pill-success' : 'pill-muted'}">${o.allowSelfRegistration ? 'Enabled' : 'Disabled'}</span></td><td><button class="btn btn-secondary" type="button" data-org-edit="${o.id}" aria-expanded="false" aria-controls="org-edit-${o.id}">Edit settings</button><form id="org-edit-${o.id}" class="admin-org-edit" data-org-form="${o.id}" hidden><label>Name<input name="name" maxlength="100" value="${escapeHtml(o.name)}" required></label><label>Slug<input name="slug" maxlength="32" value="${escapeHtml(o.slug)}" required></label><label class="check-label"><input type="checkbox" name="allowSelfRegistration" ${o.allowSelfRegistration ? 'checked' : ''}> Allow self-registration</label><div class="btn-row"><button class="btn btn-primary" type="submit">Save settings</button><button class="btn btn-link" type="button" data-org-cancel="${o.id}">Cancel</button></div><div class="error-box" hidden></div></form></td></tr>`).join('') +
+        orgs.map(o => `<tr><td data-label="ID">${o.id}</td><td data-label="Name">${escapeHtml(o.name)}</td><td data-label="Slug"><code>${escapeHtml(o.slug)}</code></td><td data-label="Self-registration"><span class="pill ${o.allowSelfRegistration ? 'pill-success' : 'pill-muted'}">${o.allowSelfRegistration ? 'Enabled' : 'Disabled'}</span></td><td data-label="Actions"><div class="btn-row"><button class="btn btn-secondary" type="button" data-org-edit="${o.id}" aria-expanded="false" aria-controls="org-edit-${o.id}">Edit settings</button><button class="btn btn-danger" type="button" data-org-delete="${o.id}" data-name="${escapeHtml(o.name)}">Delete</button></div><form id="org-edit-${o.id}" class="admin-org-edit" data-org-form="${o.id}" hidden><label>Name<input name="name" maxlength="100" value="${escapeHtml(o.name)}" required></label><label>Slug<input name="slug" maxlength="32" value="${escapeHtml(o.slug)}" required></label><label class="check-label"><input type="checkbox" name="allowSelfRegistration" ${o.allowSelfRegistration ? 'checked' : ''}> Allow self-registration</label><div class="btn-row"><button class="btn btn-primary" type="submit">Save settings</button><button class="btn btn-link" type="button" data-org-cancel="${o.id}">Cancel</button></div><div class="error-box" hidden></div></form></td></tr>`).join('') +
         '</tbody></table>';
       orgList.querySelectorAll('[data-org-edit]').forEach(button => button.addEventListener('click', () => {
         const form = document.getElementById(`org-edit-${button.dataset.orgEdit}`);
         form.hidden = !form.hidden;
         button.setAttribute('aria-expanded', String(!form.hidden));
+      }));
+      orgList.querySelectorAll('[data-org-delete]').forEach(button => button.addEventListener('click', async () => {
+        if (!window.confirm(`Delete organization “${button.dataset.name}”? Organizations with users or elections cannot be deleted.`)) return;
+        button.disabled = true;
+        try {
+          await api(`orgs/${button.dataset.orgDelete}`, {method:'DELETE'});
+          toast('Organization deleted.');
+          await loadOrgs(); await loadOrgSelects();
+        } catch (err) {
+          const row = button.closest('tr');
+          let feedback = row.querySelector('.org-delete-feedback');
+          if (!feedback) { feedback = document.createElement('div'); feedback.className = 'org-delete-feedback inline-feedback inline-feedback-error'; feedback.setAttribute('role','alert'); button.parentElement.after(feedback); }
+          feedback.textContent = err.message;
+          button.disabled = false;
+        }
       }));
       orgList.querySelectorAll('[data-org-cancel]').forEach(button => button.addEventListener('click', () => {
         const form = orgList.querySelector(`[data-org-form="${button.dataset.orgCancel}"]`);

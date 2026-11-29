@@ -115,6 +115,8 @@ check "platform admin updates organization settings" '"allowSelfRegistration":fa
   "$(jpost /api/orgs/1 '{"name":"Org A Updated","slug":"org-a","allowSelfRegistration":false}' -b "$TMP/admin.jar")"
 check "platform admin restores self-registration setting" '"allowSelfRegistration":true' \
   "$(jpost /api/orgs/1 '{"name":"Org A","slug":"org-a","allowSelfRegistration":true}' -b "$TMP/admin.jar")"
+check "organization with users cannot be deleted" "has users or elections" \
+  "$(jdelete /api/orgs/1 -b "$TMP/admin.jar")"
 check "org admin created in org B" '"role":"org_admin"' \
   "$(jpost /api/users '{"username":"admb","password":"password123","role":"org_admin","orgId":2}' -b "$TMP/admin.jar")"
 check "create voter in org B" '"role":"voter"' \
@@ -124,6 +126,14 @@ check "organization-bound role requires organization assignment" "Invalid user i
 check "platform administrator creation clears organization scope" '"orgId":0' \
   "$(jpost /api/users '{"username":"platform2","password":"password123","role":"platform_admin","orgId":2}' -b "$TMP/admin.jar")"
 jpost /api/auth/login '{"username":"admb","password":"password123"}' -c "$TMP/admb.jar" > /dev/null
+check "create empty organization for deletion checks" '"slug":"empty-org"' \
+  "$(jpost /api/orgs '{"name":"Empty Org","slug":"empty-org"}' -b "$TMP/admin.jar")"
+check "organization admin cannot delete organization" "Platform administrator access required" \
+  "$(jdelete /api/orgs/3 -b "$TMP/admb.jar")"
+check "empty organization can be deleted" '"ok":true' \
+  "$(jdelete /api/orgs/3 -b "$TMP/admin.jar")"
+check "deleted organization is absent" "Organization not found" \
+  "$(jget /api/orgs/3 -b "$TMP/admin.jar")"
 check "create disposable account for safe deletion checks" '"username":"cleanup"' \
   "$(jpost /api/users '{"username":"cleanup","password":"password123","role":"voter","orgId":2}' -b "$TMP/admin.jar")"
 jpost /api/auth/login '{"username":"cleanup","password":"password123"}' -c "$TMP/cleanup.jar" > /dev/null
@@ -385,16 +395,18 @@ check "archiving preserves published tally" '"totalBallots":1' "$(jget /api/elec
 
 echo "-- concurrent voting (race safety) --"
 jpost /api/orgs '{"name":"Race Org","slug":"race-org"}' -b "$TMP/admin.jar" > /dev/null
+# Organization ID 3 was used and deleted by the organization-delete checks.
+# The next created organization therefore receives ID 4.
 # election 2 with one candidate; 10 concurrent eligible voters each vote once;
 # plus 10 concurrent duplicate votes from one voter: exactly one must succeed.
-jpost /api/elections '{"orgId":3,"name":"Race Election"}' -b "$TMP/admin.jar" > /dev/null
+jpost /api/elections '{"orgId":4,"name":"Race Election"}' -b "$TMP/admin.jar" > /dev/null
 jpost /api/elections/2/candidates '{"name":"Only"}' -b "$TMP/admin.jar" > /dev/null
 for i in 1 2 3 4 5; do
-  jpost /api/users "{\"username\":\"rv$i\",\"password\":\"password123\",\"role\":\"voter\",\"orgId\":3}" -b "$TMP/admin.jar" > /dev/null
+  jpost /api/users "{\"username\":\"rv$i\",\"password\":\"password123\",\"role\":\"voter\",\"orgId\":4}" -b "$TMP/admin.jar" > /dev/null
   jpost /api/elections/2/eligibility "{\"username\":\"rv$i\",\"action\":\"grant\"}" -b "$TMP/admin.jar" > /dev/null
   jpost /api/auth/login "{\"username\":\"rv$i\",\"password\":\"password123\"}" -c "$TMP/rv$i.jar" > /dev/null
 done
-jpost /api/users '{"username":"rv6","password":"password123","role":"voter","orgId":3}' -b "$TMP/admin.jar" > /dev/null
+jpost /api/users '{"username":"rv6","password":"password123","role":"voter","orgId":4}' -b "$TMP/admin.jar" > /dev/null
 jpost /api/elections/2/eligibility '{"username":"rv6","action":"grant"}' -b "$TMP/admin.jar" > /dev/null
 jpost /api/auth/login '{"username":"rv6","password":"password123"}' -c "$TMP/rv6.jar" > /dev/null
 jpost /api/elections/2/status '{"status":"open"}' -b "$TMP/admin.jar" > /dev/null

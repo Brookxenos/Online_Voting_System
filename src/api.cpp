@@ -463,6 +463,17 @@ void registerApiRoutes(HttpServer& server, Store& store, const ApiConfig& cfg) {
         return ok({{"org", json::Value(jo)}});
     });
 
+    server.addRoute("DELETE", "/api/orgs/:id", [&, authService](const HttpServer::Request& req) {
+        auto user = currentUser(req, *authService);
+        if (!user || !isPlatformAdmin(*user)) return fail(403, "Platform administrator access required");
+        long long id; try { id = std::stoll(req.param("id")); } catch (...) { return fail(400, "Invalid organization id"); }
+        auto result = store.deleteOrganizationSafely(id);
+        if (result == Store::DeleteOrganizationResult::NotFound) return fail(404, "Organization not found");
+        if (result == Store::DeleteOrganizationResult::HasRecords) return fail(409, "Organization has users or elections and cannot be deleted");
+        store.addAudit(user->username, "ORG_DELETED", 0, "organization id " + std::to_string(id));
+        return ok({{"ok", json::Value(true)}});
+    });
+
     // ======================= Elections =====================================
 
     server.addRoute("GET", "/api/elections", [&, authService, electionService, electionRepository](const HttpServer::Request& req) {

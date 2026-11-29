@@ -36,6 +36,8 @@ public:
                                     bool allowSelfRegistration);
     void updateOrganization(long long id, const std::string& name, const std::string& slug,
                             bool allowSelfRegistration);
+    enum class DeleteOrganizationResult { Deleted, NotFound, HasRecords };
+    DeleteOrganizationResult deleteOrganizationSafely(long long id);
 
     // --- Users --------------------------------------------------------------
     enum class CreateUserResult { Ok, DuplicateUsername, OrgNotFound };
