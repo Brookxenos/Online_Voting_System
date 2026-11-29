@@ -91,6 +91,43 @@ function toast(message, type) {
   setTimeout(() => { if (el.isConnected) el.remove(); }, 4200);
 }
 
+let activeConfirmDialog = null;
+function confirmInApp({ title = 'Confirm action', description = '', confirmLabel = 'Confirm',
+                        cancelLabel = 'Cancel', danger = false } = {}) {
+  if (activeConfirmDialog) return activeConfirmDialog.promise;
+  let dialog = document.getElementById('app-confirm-dialog');
+  if (!dialog) {
+    dialog = document.createElement('dialog');
+    dialog.id = 'app-confirm-dialog';
+    dialog.className = 'app-confirm-dialog';
+    dialog.setAttribute('aria-labelledby', 'app-confirm-title');
+    dialog.innerHTML = '<form method="dialog" class="app-confirm-card"><h2 id="app-confirm-title"></h2><p id="app-confirm-description"></p><div class="app-confirm-actions"><button type="submit" value="cancel" class="btn btn-secondary" data-confirm-cancel></button><button type="submit" value="confirm" class="btn" data-confirm-accept></button></div></form>';
+    document.body.appendChild(dialog);
+  }
+  dialog.querySelector('#app-confirm-title').textContent = title;
+  dialog.querySelector('#app-confirm-description').textContent = description;
+  const cancel = dialog.querySelector('[data-confirm-cancel]');
+  const accept = dialog.querySelector('[data-confirm-accept]');
+  cancel.textContent = cancelLabel;
+  accept.textContent = confirmLabel;
+  accept.className = 'btn ' + (danger ? 'btn-danger' : 'btn-primary');
+  let resolvePromise;
+  const promise = new Promise(resolve => { resolvePromise = resolve; });
+  activeConfirmDialog = { promise };
+  const finish = value => {
+    if (!activeConfirmDialog) return;
+    dialog.removeEventListener('close', onClose);
+    activeConfirmDialog = null;
+    resolvePromise(value);
+  };
+  const onClose = () => finish(dialog.returnValue === 'confirm');
+  dialog.addEventListener('close', onClose, { once: true });
+  dialog.returnValue = '';
+  dialog.showModal();
+  cancel.focus();
+  return promise;
+}
+
 function fmtStatus(status) {
   const map = { draft: 'Draft', open: 'Open', closed: 'Closed',
                 published: 'Published', archived: 'Archived' };
@@ -756,12 +793,12 @@ async function renderElections(view) {
 // ---------------------------------------------------------------------------
 
 async function renderElectionDetail(view) {
-  view.innerHTML = '<section class="card"><div class="empty">Loading…</div></section>';
+  view.innerHTML = '<section class="card election-detail-page"><div class="empty">Loading…</div></section>';
   let e;
   try {
     e = await api((state.user ? 'elections/' : 'public/elections/') + state.params.id);
   } catch (err) {
-    view.innerHTML = `<section class="card"><h2>Election unavailable</h2>
+    view.innerHTML = `<section class="card election-detail-page"><h2>Election unavailable</h2>
       <p class="muted">${escapeHtml(err.message)}</p>
       ${err.status === 401 ? '<p>Sign in to see election details available to your account.</p><a class="btn btn-primary" href="#/login">Log in</a>' : ''}
       <a class="btn btn-secondary" href="#/elections">Back to elections</a></section>`;
@@ -833,7 +870,7 @@ async function renderElectionDetail(view) {
       </article>`).join('');
 
   view.innerHTML = `
-    <section class="card voter-election-detail">
+    <section class="card voter-election-detail election-detail-page">
       <header class="page-head-inline election-detail-heading">
         <h2>${escapeHtml(e.name)}</h2>
         ${statusPill}
@@ -1289,7 +1326,7 @@ async function renderAdmin(view) {
     if (more) more.addEventListener('click',() => { adminElectionPageSize += 10; drawAdminElections(); });
     listEl.querySelectorAll('[data-delete-election]').forEach(btn => btn.addEventListener('click', async () => {
       const name = btn.dataset.name;
-      if (!window.confirm(`Permanently delete draft election “${name}”? Only drafts without ballots, participation, published results, or tally records can be removed. Candidate and eligibility records for this unused draft will also be removed; the audit history is retained.`)) return;
+      if (!await confirmInApp({title:'Delete draft election?',description:`Permanently delete “${name}”? Only drafts without ballots, participation, published results, or tally records can be removed. Candidate and eligibility records for this unused draft will also be removed; audit history is retained.`,confirmLabel:'Delete election',danger:true})) return;
       btn.disabled = true;
       try { await api('elections/' + btn.dataset.deleteElection, {method:'DELETE'}); toast('Draft election deleted.'); await loadElections(); }
       catch (err) { toast(err.message, 'error'); btn.disabled = false; }
@@ -1409,7 +1446,7 @@ async function renderAdmin(view) {
         button.setAttribute('aria-expanded', String(!form.hidden));
       }));
       orgList.querySelectorAll('[data-org-delete]').forEach(button => button.addEventListener('click', async () => {
-        if (!window.confirm(`Delete organization “${button.dataset.name}”? Organizations with users or elections cannot be deleted.`)) return;
+        if (!await confirmInApp({title:'Delete organization?',description:`Delete “${button.dataset.name}”? Organizations with users or elections cannot be deleted.`,confirmLabel:'Delete organization',danger:true})) return;
         button.disabled = true;
         try {
           await api(`orgs/${button.dataset.orgDelete}`, {method:'DELETE'});
@@ -1465,14 +1502,14 @@ async function renderAdmin(view) {
     const shown = filtered.slice(0,adminUserPageSize);
     if (!adminUsers.length) { userList.innerHTML = '<div class="empty-state"><h2>No users available</h2></div>'; return; }
     if (!filtered.length) { userList.innerHTML = '<div class="empty-state"><h2>No matching users</h2><p>Change your search or filters.</p></div>'; return; }
-    userList.innerHTML = `<table><thead><tr><th>ID</th><th>Username</th><th>Display name</th><th>Role</th><th>Organization</th><th>Status</th><th>Actions</th></tr></thead><tbody>` +
-      shown.map(u => `<tr><td data-label="ID">${u.id}</td><td data-label="Username"><strong>${escapeHtml(u.username)}</strong></td><td data-label="Display name">${escapeHtml(u.displayName)}</td><td data-label="Role"><span class="user-role-pill">${roleLabel(u.role)}</span></td><td data-label="Organization">${escapeHtml(adminOrganizationNames[u.orgId] || (u.orgId || '—'))}</td><td data-label="Status">${u.disabled ? '<span class="pill pill-warn">Disabled</span>' : '<span class="pill pill-success">Active</span>'}</td><td data-label="Actions">${u.id !== state.user.id ? `<div class="admin-user-actions"><button class="btn btn-secondary" type="button" data-reset-user="${u.id}" aria-label="Reset password for ${escapeHtml(u.username)}">Reset password</button><button class="btn btn-secondary" type="button" data-disable="${u.id}" data-name="${escapeHtml(u.username)}">${u.disabled ? 'Enable account' : 'Disable account'}</button>${u.role !== 'platform_admin' ? (u.disabled ? `<button class="btn btn-danger" type="button" data-delete-user="${u.id}" data-name="${escapeHtml(u.username)}">Delete account</button>` : '<span class="muted small admin-delete-hint">Disable first to delete</span>') : ''}</div>` : '<span class="muted small">Current account</span>'}</td></tr>`).join('') + '</tbody></table>';
+    userList.innerHTML = `<table class="admin-user-table"><thead><tr><th>ID</th><th>Username</th><th>Display name</th><th>Role</th><th>Organization</th><th>Status</th><th>Actions</th></tr></thead><tbody>` +
+      shown.map(u => `<tr><td data-label="ID">${u.id}</td><td data-label="Username"><strong>${escapeHtml(u.username)}</strong></td><td data-label="Display name">${escapeHtml(u.displayName)}</td><td data-label="Role"><span class="user-role-pill">${roleLabel(u.role)}</span></td><td data-label="Organization">${escapeHtml(adminOrganizationNames[u.orgId] || (u.orgId || '—'))}</td><td data-label="Status">${u.disabled ? '<span class="pill pill-warn">Disabled</span>' : '<span class="pill pill-success">Active</span>'}</td><td data-label="Actions">${u.id !== state.user.id ? `<div class="admin-user-actions"><button class="btn btn-secondary" type="button" data-reset-user="${u.id}" aria-label="Reset password for ${escapeHtml(u.username)}">Reset password</button><button class="btn btn-secondary" type="button" data-disable="${u.id}" data-name="${escapeHtml(u.username)}">${u.disabled ? 'Enable account' : 'Disable account'}</button>${u.role !== 'platform_admin' ? `<button class="btn btn-danger" type="button" data-delete-user="${u.id}" data-name="${escapeHtml(u.username)}" ${u.disabled ? '' : 'disabled title="Disable this account before deleting it" aria-label="Delete account; disable this account first"'}>Delete account</button>` : ''}</div>` : '<span class="muted small">Current account</span>'}</td></tr>`).join('') + '</tbody></table>';
     if (filtered.length > shown.length) userList.innerHTML += '<button class="btn btn-secondary" id="admin-user-load-more">Load more</button>';
     const more = document.getElementById('admin-user-load-more');
     if (more) more.addEventListener('click',() => { adminUserPageSize += 10; drawAdminUsers(); });
     userList.querySelectorAll('[data-delete-user]').forEach(btn => btn.addEventListener('click', async () => {
       const name = btn.dataset.name;
-      if (!window.confirm(`Remove disabled account “${name}”? The account will no longer appear in user management and all sessions will be revoked. Any election eligibility, participation, ballots, results and audit history will be retained. This cannot be undone.`)) return;
+      if (!await confirmInApp({title:'Delete account?',description:`Remove disabled account “${name}”? The account will disappear from user management and all sessions will be revoked. Election eligibility, participation, ballots, results and audit history will be retained. This cannot be undone.`,confirmLabel:'Delete account',danger:true})) return;
       btn.disabled = true;
       try {
         const result = await api('users/' + btn.dataset.deleteUser, {method:'DELETE'});
@@ -1485,7 +1522,7 @@ async function renderAdmin(view) {
     }));
     userList.querySelectorAll('[data-disable]').forEach(btn => btn.addEventListener('click',async () => {
       const disable = btn.textContent.trim() === 'Disable account';
-      if (!window.confirm((disable ? 'Disable' : 'Enable') + ' account ' + btn.getAttribute('data-name') + '?')) return;
+      if (!await confirmInApp({title:(disable ? 'Disable' : 'Enable')+' account?',description:`${disable ? 'Disable' : 'Enable'} account “${btn.getAttribute('data-name')}”?`,confirmLabel:disable?'Disable account':'Enable account',danger:disable})) return;
       try { await api('users/' + btn.getAttribute('data-disable') + '/disable',{method:'POST',body:{disabled:disable}}); await loadUsers(); }
       catch (err) { toast(err.message,'error'); }
     }));
@@ -1749,7 +1786,7 @@ async function renderAdminElection(view) {
   if (e.status === 'published') lifecycleButtons.push(['archived', 'Archive election', 'btn-secondary', 'Archive this election?']);
 
   view.innerHTML = `
-    <section class="card admin-election-detail">
+    <section class="card admin-election-detail role-election-management">
       <header class="page-head-inline election-admin-heading">
         <h2>${escapeHtml(e.name)}</h2>
         ${e.status === 'open'
@@ -1950,7 +1987,7 @@ async function renderAdminElection(view) {
   // Lifecycle transitions
   view.querySelectorAll('[data-transition]').forEach(btn => {
     btn.addEventListener('click', async () => {
-      if (!window.confirm(btn.getAttribute('data-confirm'))) return;
+      if (!await confirmInApp({title:({closed:'Close voting?',published:'Publish results?',archived:'Archive election?',open:'Open voting?'})[btn.getAttribute('data-transition')] || 'Confirm election update',description:btn.getAttribute('data-confirm'),confirmLabel:({closed:'Close voting',published:'Publish results',archived:'Archive election',open:'Open election'})[btn.getAttribute('data-transition')] || 'Confirm',danger:['closed','archived'].includes(btn.getAttribute('data-transition'))})) return;
       const errBox = document.getElementById('lifecycle-error');
       errBox.hidden = true;
       try {
@@ -2057,7 +2094,7 @@ async function renderAdminElection(view) {
     });
     candList.querySelectorAll('[data-remove]').forEach(btn => {
       btn.addEventListener('click', async () => {
-        if (!window.confirm('Remove option ' + btn.getAttribute('data-name') + '?')) return;
+        if (!await confirmInApp({title:'Remove candidate or option?',description:`Remove “${btn.getAttribute('data-name')}” from this draft election?`,confirmLabel:'Remove',danger:true})) return;
         try {
           await api('elections/' + e.id + '/candidates/remove', {
             method: 'POST', body: { candidateId: Number(btn.getAttribute('data-remove')) }
@@ -2105,7 +2142,7 @@ async function renderAdminElection(view) {
       '</tbody></table>';
     eligList.querySelectorAll('[data-revoke]').forEach(btn => {
       btn.addEventListener('click', async () => {
-        if (!window.confirm('Remove this voter from the list?')) return;
+        if (!await confirmInApp({title:'Remove voter from this election?',description:'This voter will no longer be eligible to participate in this draft election.',confirmLabel:'Remove voter',danger:true})) return;
         try {
           await api('elections/' + e.id + '/eligibility', {
             method: 'POST', body: { userId: Number(btn.getAttribute('data-revoke')), action: 'revoke' }
@@ -2158,14 +2195,12 @@ async function renderAdminElection(view) {
 async function renderObserver(view) {
   if (!state.user || state.user.role !== 'observer') { go('#/elections'); return; }
   view.innerHTML = `
-    <section class="card">
-      <header class="page-head-inline"><h2>Observer view</h2></header>
-      <p class="muted small">Read-only access to your organization's elections
-      and audit trail. Observers cannot change any election data.</p>
-      <h3>Elections</h3>
-      <div id="observer-elections" class="election-list"><div class="empty">Loading…</div></div>
-      <h3>Audit trail</h3>
-      <div id="observer-audit" class="table-wrap"><div class="empty">Loading…</div></div>
+    <section class="card role-dashboard observer-dashboard">
+      <header class="dashboard-welcome observer-welcome"><div><p class="section-kicker">Observer workspace</p><h1>Election oversight</h1><p>Review election status and your organization’s audit trail. This view is read-only.</p></div><a class="btn btn-secondary" href="#/results">Published results</a></header>
+      <div class="observer-dashboard-content">
+        <section class="role-dashboard-section"><header class="role-section-heading"><div><h2>Elections</h2><p>Current and past elections in your organization.</p></div></header><div id="observer-elections" class="election-list"><div class="empty">Loading…</div></div></section>
+        <section class="role-dashboard-section"><header class="role-section-heading"><div><h2>Audit trail</h2><p>Recorded administrative and election events.</p></div></header><div id="observer-audit" class="table-wrap"><div class="empty">Loading…</div></div></section>
+      </div>
     </section>`;
   try {
     const data = await api('elections');
@@ -2190,7 +2225,7 @@ async function renderObserver(view) {
     const entries = audit.entries || [];
     aBox.innerHTML = entries.length === 0 ? '<div class="empty">No audit events yet.</div>' :
       `<table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Election</th><th>Detail</th></tr></thead><tbody>` +
-      entries.map(ev => `<tr><td class="mono">${escapeHtml(ev.ts)}</td><td>${escapeHtml(ev.actor)}</td><td>${escapeHtml(ev.action)}</td><td>${ev.electionId || '—'}</td><td>${escapeHtml(ev.detail || '')}</td></tr>`).join('') +
+      entries.map(ev => `<tr><td data-label="Time" class="mono">${escapeHtml(ev.ts)}</td><td data-label="Actor">${escapeHtml(ev.actor)}</td><td data-label="Action"><span class="audit-action">${escapeHtml(ev.action)}</span></td><td data-label="Election">${ev.electionId || '—'}</td><td data-label="Detail">${escapeHtml(ev.detail || '')}</td></tr>`).join('') +
       '</tbody></table>';
   } catch (err) {
     const electionBox = document.getElementById('observer-elections');

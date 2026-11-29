@@ -56,6 +56,17 @@ fi
 echo "-- static and auth --"
 check "serves ElectraVote index.html" "<title>ElectraVote" "$(jget /)"
 check "serves ElectraVote participant access label" "ELECTRAVOTE · PARTICIPANT ACCESS" "$(jget /app.js)"
+check "serves reusable in-app confirmation dialog" "confirmInApp" "$(jget /app.js)"
+check "native browser dialogs are absent from served application" "No native dialogs" \
+  "$(jget /app.js | if grep -Eiq 'window\.(alert|confirm|prompt)\s*\('; then echo 'Native confirmation remains'; else echo 'No native dialogs'; fi)"
+check "serves branded confirmation dialog styles" ".app-confirm-dialog::backdrop" "$(jget /style.css)"
+check "observer dashboard uses role workspace layout" "observer-dashboard" "$(jget /app.js)"
+check "user delete action explains disabled requirement accessibly" "disable this account first" "$(jget /app.js | tr '[:upper:]' '[:lower:]')"
+check "user table no longer shows permanent disable hint" "No permanent delete hint" \
+  "$(jget /app.js | if grep -q 'admin-delete-hint'; then echo 'admin-delete-hint'; else echo 'No permanent delete hint'; fi)"
+check "observer audit table has mobile row labels" 'data-label="Detail"' "$(jget /app.js)"
+check "user management keeps the responsive shared table layout" "admin-user-table" "$(jget /app.js)"
+check "user management keeps role scoped actions" "state.user.role !== 'platform_admin'" "$(jget /app.js)"
 check "serves the administrator password reset dialog" "admin-password-dialog" "$(jget /app.js)"
 check "password reset dialog includes generate and copy actions" "admin-account-copy" "$(jget /app.js)"
 check "generated temporary password is revealed for copying" "resetPassword.type = 'text'" "$(jget /app.js)"

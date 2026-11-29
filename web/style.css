@@ -700,6 +700,23 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 }
 .inline-feedback-error { border-color:#e2b7b7; background:#fff5f5; color:#823b3b; }
 .org-delete-feedback { margin-top:8px; }
+.app-confirm-dialog {
+  width:min(520px,calc(100vw - 32px)); max-width:none; max-height:calc(100dvh - 32px);
+  margin:auto; padding:0; overflow:auto; border:1px solid #dce8e4; border-radius:16px;
+  background:#fff; color:var(--brand-ink); box-shadow:0 22px 70px rgba(12,43,39,.26);
+}
+.app-confirm-dialog::backdrop { background:rgba(15,35,32,.54); backdrop-filter:blur(3px); }
+.app-confirm-dialog[open] { animation:app-confirm-in .18s ease-out both; }
+.app-confirm-card { display:grid; gap:12px; padding:clamp(20px,5vw,28px); }
+.app-confirm-card h2 { margin:0; color:var(--brand-ink); font-size:clamp(1.15rem,3vw,1.4rem); line-height:1.25; }
+.app-confirm-card p { margin:0; color:#536360; font-size:.94rem; line-height:1.55; overflow-wrap:anywhere; }
+.app-confirm-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:8px; }
+.app-confirm-actions .btn { min-width:104px; }
+.app-confirm-actions .btn-danger { border:1px solid #d6aaaa; background:#fff; color:#9c4141; }
+.app-confirm-actions .btn-danger:hover { border-color:#c87e7e; background:#fff5f5; color:#8b3030; }
+@keyframes app-confirm-in { from { opacity:0; transform:translateY(8px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media(max-width:480px) { .app-confirm-actions { flex-direction:column-reverse; } .app-confirm-actions .btn { width:100%; } }
+@media(prefers-reduced-motion:reduce) { .app-confirm-dialog[open] { animation:none; } }
 .admin-dashboard,.settings-page { border-radius:18px; }
 .admin-dashboard { padding:clamp(20px,3vw,34px); }
 .admin-dashboard > .tabs { display:flex; gap:6px; padding:6px; border:1px solid #dce8e4; border-radius:12px; background:#f4f8f7; }
@@ -731,6 +748,61 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .admin-dashboard .table-wrap tbody tr + tr { border-top:1px solid #e8efed; }
 .settings-page .settings-hero { align-items:center; }
 .settings-page .settings-section + .settings-section { margin-top:18px; }
+.role-dashboard { padding:clamp(18px,3vw,34px); }
+.role-dashboard .dashboard-welcome { margin-bottom:24px; }
+.role-dashboard-section { min-width:0; margin-top:22px; }
+.role-section-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:13px; }
+.role-section-heading h2 { margin:0; color:var(--brand-ink); font-size:1.2rem; }
+.role-section-heading p { margin:5px 0 0; color:#687573; font-size:.86rem; }
+.observer-dashboard-content { display:grid; gap:24px; }
+.observer-dashboard .election-list { display:grid; gap:10px; }
+.observer-dashboard .table-wrap { min-width:0; overflow-x:auto; border:1px solid #e2eae8; border-radius:12px; }
+.observer-dashboard .table-wrap table { width:100%; table-layout:fixed; }
+.observer-dashboard .table-wrap th,.observer-dashboard .table-wrap td { padding:12px; overflow-wrap:anywhere; vertical-align:top; }
+.observer-dashboard .table-wrap th { background:#f3f8f6; color:#40524d; font-size:.78rem; }
+.admin-dashboard .admin-user-table { width:100%; table-layout:fixed; }
+.admin-dashboard .admin-user-table th,.admin-dashboard .admin-user-table td { padding:12px 10px; overflow-wrap:anywhere; vertical-align:middle; }
+.admin-dashboard .admin-user-table th:nth-child(1) { width:6%; }
+.admin-dashboard .admin-user-table th:nth-child(2) { width:13%; }
+.admin-dashboard .admin-user-table th:nth-child(3) { width:15%; }
+.admin-dashboard .admin-user-table th:nth-child(4) { width:12%; }
+.admin-dashboard .admin-user-table th:nth-child(5) { width:14%; }
+.admin-dashboard .admin-user-table th:nth-child(6) { width:10%; }
+.admin-dashboard .admin-user-table th:nth-child(7) { width:30%; }
+.admin-dashboard .admin-user-actions { display:grid; grid-template-columns:repeat(2,minmax(112px,1fr)); align-items:stretch; gap:7px; min-width:0; }
+.admin-dashboard .admin-user-actions .btn { width:100%; min-width:0; white-space:normal; }
+.admin-dashboard .admin-user-actions [data-delete-user] { grid-column:2; }
+.admin-dashboard .admin-user-actions .btn:disabled { cursor:not-allowed; opacity:.56; }
+.observer-welcome { background:linear-gradient(112deg,#0d5c63,#0d7377); }
+.observer-welcome .btn-secondary { border:1px solid rgba(255,255,255,.55); background:rgba(255,255,255,.12); color:#fff; }
+.observer-welcome .btn-secondary:hover { background:rgba(255,255,255,.2); }
+@media(max-width:980px) {
+  .admin-dashboard .admin-user-table { min-width:920px; }
+  .observer-dashboard .table-wrap table { min-width:760px; }
+}
+@media(max-width:760px) {
+  .role-dashboard { padding:18px; }
+  .role-dashboard .dashboard-welcome { align-items:flex-start; }
+  .role-dashboard .dashboard-welcome > .btn { width:100%; }
+  .observer-dashboard .table-wrap { overflow:visible; border:0; }
+  .observer-dashboard .table-wrap table,.observer-dashboard .table-wrap tbody,
+  .observer-dashboard .table-wrap tr,.observer-dashboard .table-wrap td { display:block; width:100%; min-width:0; }
+  .observer-dashboard .table-wrap thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+  .observer-dashboard .table-wrap tr { margin-bottom:10px; padding:8px 12px; border:1px solid #e2eae8; border-radius:11px; background:#fff; }
+  .observer-dashboard .table-wrap td { display:grid; grid-template-columns:minmax(82px,28%) minmax(0,1fr); gap:8px; padding:8px 0; border-top:1px solid #edf1ef; }
+  .observer-dashboard .table-wrap td:first-child { border-top:0; }
+  .observer-dashboard .table-wrap td::before { content:attr(data-label); color:#687573; font-size:.74rem; font-weight:750; }
+  .admin-dashboard .admin-user-table { min-width:0; }
+  .admin-dashboard .admin-user-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:480px) {
+  .role-dashboard { padding:14px; }
+  .role-section-heading { align-items:flex-start; }
+  .observer-dashboard .table-wrap td { grid-template-columns:1fr; gap:4px; }
+  .admin-dashboard .admin-user-table td[data-label="Actions"] { display:block; }
+  .admin-dashboard .admin-user-actions { grid-template-columns:1fr; }
+  .admin-dashboard .admin-user-actions [data-delete-user] { grid-column:auto; }
+}
 .toast {
   background: var(--surface-strong);
   color: var(--text);
@@ -3108,6 +3180,194 @@ input[type="checkbox"]:disabled { cursor:not-allowed;opacity:.58; }
 .candidate-card[aria-checked="true"] .radio-check {
   opacity: 1;
   transform: scale(1);
+}
+
+/* Final responsive pass for navigation, management surfaces and dialogs. */
+#app, main, .card, .panel, .admin-dashboard, .settings-page { min-width:0; }
+#toast-region { box-sizing:border-box; width:calc(100% - 32px); }
+.inline-feedback { box-sizing:border-box; width:100%; max-width:520px; }
+.app-confirm-dialog { box-sizing:border-box; width:min(520px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); }
+.app-confirm-card, .admin-password-form { min-width:0; }
+.app-confirm-card p, .admin-password-form p { overflow-wrap:anywhere; }
+img, svg, video, canvas { max-width:100%; }
+
+@media (max-width: 980px) {
+  .topnav { box-sizing:border-box; width:100%; margin:0 auto 22px; padding:10px 16px; gap:8px; }
+  .topnav .brand { min-width:0; }
+  .topnav .nav-links { min-width:0; gap:4px; }
+  .topnav .nav-links a { padding:8px 9px; }
+  .nav-user { flex:0 0 auto; }
+  .admin-dashboard .admin-user-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-dashboard #admin-statistics { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  body { padding-left:12px; padding-right:12px; }
+  #app { width:100%; }
+  .topnav { flex-wrap:wrap; border-radius:16px; }
+  .topnav .brand { order:0; flex:1 1 180px; }
+  .nav-user { order:1; margin-left:auto; }
+  .topnav .nav-links { order:2; flex:1 0 100%; overflow-x:auto; flex-wrap:nowrap; justify-content:flex-start; scrollbar-width:thin; }
+  .topnav .nav-links a { flex:0 0 auto; white-space:nowrap; }
+  .admin-dashboard { padding:20px; }
+  .admin-dashboard .admin-section-heading { align-items:flex-start; }
+  .admin-dashboard .admin-user-controls { grid-template-columns:1fr; }
+  .admin-dashboard .admin-user-actions { display:flex; flex-wrap:wrap; }
+  .admin-dashboard .admin-user-actions .btn { flex:1 1 135px; }
+  .admin-dashboard .table-wrap { max-width:100%; }
+  .admin-password-dialog { width:calc(100vw - 24px); max-width:none; max-height:calc(100dvh - 24px); margin:auto; }
+  .app-confirm-actions { flex-direction:column-reverse; }
+  .app-confirm-actions .btn { width:100%; min-height:44px; }
+  .form-row, .settings-page .form-row { display:grid; grid-template-columns:1fr; }
+}
+@media (max-width: 480px) {
+  body { padding:8px 8px 24px; }
+  .topnav { padding:8px; gap:6px; }
+  .topnav .brand { flex-basis:140px; font-size:1rem; }
+  .brand-image { width:min(142px,100%); }
+  .nav-user { gap:4px; }
+  .nav-user .btn { min-height:40px; padding:7px 9px; font-size:.78rem; }
+  .admin-dashboard { padding:15px; }
+  .admin-dashboard-heading .btn, .settings-page .settings-back { width:100%; }
+  .admin-dashboard #admin-statistics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-dashboard .admin-section-heading { flex-direction:column; }
+  .admin-dashboard .admin-section-heading > .btn, .admin-dashboard .admin-section-heading > .btn-row { width:100%; }
+  .admin-dashboard .admin-section-heading > .btn-row .btn { flex:1 1 130px; }
+  .admin-dashboard #org-list td { grid-template-columns:minmax(75px,27%) minmax(0,1fr); }
+  .settings-page .settings-hero { padding:20px 16px; }
+  .settings-page .settings-identity { align-items:flex-start; }
+  .settings-page .settings-identity > div { min-width:0; }
+  .settings-page .settings-brand-image { max-width:110px; }
+  .admin-password-field, .admin-reset-credential-box { min-width:0; }
+  .admin-password-field input, .admin-credential-input { min-width:0; font-size:.95rem; }
+  .admin-password-form .btn-row { flex-wrap:wrap; }
+  .admin-password-form .btn-row .btn { flex:1 1 130px; }
+  .app-confirm-dialog { border-radius:14px; }
+  .app-confirm-card { gap:10px; padding:18px; }
+}
+@media (max-width: 340px) {
+  .nav-user .btn { padding:6px; font-size:.72rem; }
+  .admin-dashboard #admin-statistics { grid-template-columns:1fr; }
+  .admin-dashboard #user-list td { grid-template-columns:1fr; gap:4px; }
+  .admin-dashboard #org-list td { grid-template-columns:1fr; gap:4px; }
+}
+
+/* Scoped redesign for non-excluded role and workflow pages. */
+.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+.discovery-page,.election-detail-page,.candidate-profile-page,.admin-election-detail {
+  --role-line:#dce7e4; --role-muted:#64736f; --role-panel:#f6f9f8;
+  width:100%; max-width:1160px; margin-inline:auto; min-width:0;
+  border:1px solid var(--role-line); border-radius:18px;
+  background:#fff; box-shadow:0 12px 40px rgba(24,59,53,.055);
+}
+.voter-dashboard,.observer-dashboard,.settings-page,.change-password-page,
+.discovery-page,.election-detail-page,.candidate-profile-page,.admin-election-detail { padding:clamp(18px,3vw,32px); }
+.voter-dashboard .dashboard-welcome,.observer-dashboard .dashboard-welcome {
+  min-height:150px; padding:clamp(22px,4vw,34px); border:1px solid rgba(255,255,255,.15);
+  border-radius:16px; background:linear-gradient(112deg,#0d5c63,#0d7377);
+}
+.voter-dashboard .dashboard-welcome > div,.observer-dashboard .dashboard-welcome > div { max-width:64ch; }
+.voter-dashboard .dashboard-welcome .btn-primary { background:#fff; border-color:#fff; color:#0d5c63; }
+.voter-dashboard .dashboard-welcome .btn-primary:hover { background:#eff8f6; }
+.voter-dashboard .dashboard-stats { grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:18px 0 26px; }
+.voter-dashboard .stat-card { min-height:106px; justify-content:space-between; padding:17px; border-color:var(--role-line); border-radius:13px; background:#fff; }
+.voter-dashboard .dashboard-section { margin-top:26px; }
+.voter-dashboard .dashboard-section h2,.observer-dashboard .role-section-heading h2 { margin:0; font-size:1.15rem; letter-spacing:-.02em; }
+.voter-dashboard .dashboard-election { align-items:center; padding:17px 18px; border-color:var(--role-line); border-radius:13px; box-shadow:none; }
+.voter-dashboard .dashboard-election-info { min-width:0; }
+.voter-dashboard .dashboard-election-actions { flex:0 0 auto; }
+.observer-dashboard-content { gap:28px; }
+.observer-dashboard .role-dashboard-section { padding:20px; border:1px solid var(--role-line); border-radius:14px; background:#fff; }
+.observer-dashboard .election-row { border-color:var(--role-line); border-radius:12px; background:#fff; }
+.observer-dashboard .table-wrap { border-color:var(--role-line); }
+.observer-dashboard .table-wrap table { border-collapse:collapse; }
+.observer-dashboard .table-wrap tbody tr:nth-child(even) { background:#fbfcfc; }
+.observer-dashboard .audit-action { color:#28534b; }
+
+.settings-page,.change-password-page { padding:0; overflow:hidden; }
+.settings-page .settings-hero,.change-password-page .settings-hero { padding:clamp(22px,4vw,36px); }
+.settings-page .settings-section,.change-password-page .settings-section { margin:0; padding:clamp(22px,4vw,36px); border-top:1px solid var(--role-line); }
+.settings-page .profile-details-grid { gap:12px; }
+.settings-page .profile-details-grid > div { min-width:0; padding:16px; border:1px solid var(--role-line); border-radius:12px; background:var(--role-panel); }
+.settings-page .profile-name-form,.settings-page #form-password,.change-password-page .stack-form { max-width:820px; }
+.settings-page .stack-form label,.change-password-page .stack-form label { gap:8px; color:#344a44; font-size:.86rem; font-weight:700; }
+.settings-page input:not([type="checkbox"]),.settings-page select,.settings-page textarea,
+.change-password-page input:not([type="checkbox"]),.change-password-page select,.change-password-page textarea {
+  width:100%; min-width:0; min-height:44px; border:1px solid #cedbd7; border-radius:9px; background:#fff;
+}
+
+.discovery-page .page-head-inline { margin-bottom:10px; }
+.discovery-page .discovery-controls { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:14px; margin:22px 0; padding:18px; border:1px solid var(--role-line); border-radius:14px; background:var(--role-panel); }
+.discovery-page .election-list { display:grid; gap:12px; }
+.discovery-page .election-row { padding:18px; border-color:var(--role-line); border-radius:13px; background:#fff; }
+.election-detail-page .election-next-step { margin:18px 0; padding:15px 17px; border:1px solid #d3e6e1; border-radius:12px; background:#f1f8f6; }
+.election-detail-page .candidate-grid { gap:14px; }
+.election-detail-page .candidate-card { min-height:130px; padding:18px; border-radius:13px; }
+.election-detail-page #ballot-action-row { margin-top:18px; }
+.candidate-profile-page { max-width:900px; }
+.candidate-profile-page .candidate-bio { margin-top:22px; padding:20px; border:1px solid var(--role-line); border-radius:13px; background:var(--role-panel); }
+
+/* Users is the one redesigned management pane inside the otherwise frozen admin home. */
+.admin-dashboard #tab-users { padding:clamp(12px,2vw,24px); border:1px solid #e0e9e6; border-radius:15px; background:#fbfcfc; }
+.admin-dashboard #tab-users .admin-section-heading { padding-bottom:16px; border-bottom:1px solid #e3ebe8; }
+.admin-dashboard #tab-users .admin-user-controls { grid-template-columns:minmax(220px,2fr) repeat(3,minmax(140px,1fr)); padding:16px; border:1px solid #dfe8e5; border-radius:13px; background:#f4f8f7; }
+.admin-dashboard #tab-users .admin-user-controls label { gap:7px; color:#4b5d58; font-size:.78rem; font-weight:700; }
+.admin-dashboard #tab-users .admin-user-controls input,.admin-dashboard #tab-users .admin-user-controls select { min-height:43px; border:1px solid #cbdad6; border-radius:9px; background:#fff; }
+.admin-dashboard #tab-users #user-list { overflow-x:auto; border:1px solid #dfe8e5; border-radius:13px; background:#fff; }
+.admin-dashboard #tab-users .admin-user-table { min-width:960px; border-collapse:separate; border-spacing:0; }
+.admin-dashboard #tab-users .admin-user-table th { padding:13px 12px; border-bottom:1px solid #dfe8e5; background:#f4f8f7; color:#53635f; text-align:left; font-size:.73rem; font-weight:750; }
+.admin-dashboard #tab-users .admin-user-table td { padding:13px 12px; border-bottom:1px solid #edf1ef; color:#344641; font-size:.82rem; vertical-align:middle; }
+.admin-dashboard #tab-users .admin-user-table tbody tr:last-child td { border-bottom:0; }
+.admin-dashboard #tab-users .admin-user-table tbody tr:hover { background:#fbfdfc; }
+.admin-dashboard #tab-users .admin-user-actions { grid-template-columns:repeat(2,minmax(118px,1fr)); gap:6px; }
+.admin-dashboard #tab-users .admin-user-actions .btn { min-height:38px; padding:7px 9px; font-size:.76rem; }
+.admin-dashboard #tab-users .admin-user-actions [data-delete-user] { grid-column:2; }
+.admin-dashboard #tab-users .admin-user-actions [data-delete-user]:disabled { border-color:#d8e1de; background:#f1f4f3; color:#87918e; opacity:1; }
+.admin-dashboard #tab-users .user-role-pill,.admin-dashboard #tab-users .pill { white-space:nowrap; }
+.admin-dashboard #tab-users #admin-user-load-more { margin:14px; }
+.admin-election-detail.role-election-management { max-width:1160px; }
+
+@media(max-width:960px) {
+  .voter-dashboard .dashboard-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-dashboard #tab-users .admin-user-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:700px) {
+  .voter-dashboard,.observer-dashboard,.discovery-page,.election-detail-page,.candidate-profile-page,.admin-election-detail { padding:16px; }
+  .voter-dashboard .dashboard-welcome,.observer-dashboard .dashboard-welcome { align-items:flex-start; }
+  .voter-dashboard .dashboard-welcome .btn,.observer-dashboard .dashboard-welcome .btn { width:100%; }
+  .voter-dashboard .dashboard-election { align-items:stretch; }
+  .voter-dashboard .dashboard-election-actions .btn { width:100%; }
+  .observer-dashboard .role-dashboard-section { padding:15px; }
+  .settings-page .settings-hero,.change-password-page .settings-hero { padding:20px 16px; }
+  .settings-page .settings-section,.change-password-page .settings-section { padding:20px 16px; }
+  .discovery-page .discovery-controls { grid-template-columns:1fr; padding:14px; }
+  .discovery-page .election-row { align-items:stretch; }
+  .discovery-page .election-row-side { display:flex; flex-wrap:wrap; justify-content:space-between; }
+  .admin-dashboard #tab-users { padding:12px; }
+  .admin-dashboard #tab-users .admin-user-controls { grid-template-columns:1fr; }
+  .admin-dashboard #tab-users #user-list { overflow:visible; border:0; background:transparent; }
+  .admin-dashboard #tab-users .admin-user-table { min-width:0; }
+  .admin-dashboard #tab-users .admin-user-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+  .admin-dashboard #tab-users .admin-user-table,.admin-dashboard #tab-users .admin-user-table tbody,
+  .admin-dashboard #tab-users .admin-user-table tr,.admin-dashboard #tab-users .admin-user-table td { display:block; width:100%; }
+  .admin-dashboard #tab-users .admin-user-table tr { margin:0 0 12px; padding:7px 13px; border:1px solid #dfe8e5; border-radius:13px; background:#fff; }
+  .admin-dashboard #tab-users .admin-user-table td { display:grid; grid-template-columns:minmax(100px,29%) minmax(0,1fr); gap:9px; padding:9px 0; border-bottom:0; border-top:1px solid #edf1ef; }
+  .admin-dashboard #tab-users .admin-user-table td:first-child { border-top:0; }
+  .admin-dashboard #tab-users .admin-user-table td::before { content:attr(data-label); color:#71807c; font-size:.72rem; font-weight:750; }
+  .admin-dashboard #tab-users .admin-user-table td[data-label="Actions"] { display:block; }
+  .admin-dashboard #tab-users .admin-user-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:420px) {
+  .voter-dashboard .dashboard-stats { grid-template-columns:1fr 1fr; gap:8px; }
+  .voter-dashboard .stat-card { min-height:88px; padding:12px; }
+  .admin-dashboard #tab-users .admin-user-table td { grid-template-columns:1fr; gap:4px; }
+  .admin-dashboard #tab-users .admin-user-actions { grid-template-columns:1fr; }
+  .admin-dashboard #tab-users .admin-user-actions [data-delete-user] { grid-column:auto; }
+  .admin-dashboard #tab-users .admin-user-actions .btn { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .voter-dashboard *, .observer-dashboard *, .settings-page *, .change-password-page *,
+  .discovery-page *, .election-detail-page *, .candidate-profile-page *,
+  .admin-dashboard #tab-users *, .role-election-management * { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; }
 }
 
 /* Voter election detail specific layout */

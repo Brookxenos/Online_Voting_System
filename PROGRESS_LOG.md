@@ -1865,3 +1865,41 @@
 - **Commands:** Existing `make test` verification remains 241 passed / 0 failed; syntax/build/diff checks passed. Browser host unavailable, local Chrome used as fallback.
 - **Outstanding:** No separate authenticated voter dashboard was visually captured; dashboard and account page share responsive styles, but visual QA can be extended if an organization voter seed is needed.
 - **Next exact task:** Optional review of a populated voter dashboard at phone width; no known blocker in the requested changes remains.
+
+### 2026-11-29 --- Codex --- Replace remaining native confirmation dialogs
+
+- **Status:** Replaced all seven `window.confirm()` calls in election draft deletion, organization deletion, account deletion/enable/disable, election lifecycle transitions, candidate removal, and voter eligibility removal with the reusable branded `confirmInApp()` dialog. Existing password-reset and election-purge dialogs remain in-app `<dialog>` components. No `alert()`, `confirm()`, or `prompt()` calls remain in application source.
+- **Dialog behavior:** Shared singleton prevents duplicate concurrent confirmations; cancellation/Escape resolve false; return value resets on every opening; first focus goes to Cancel; danger actions are styled distinctly. Lifecycle labels/titles are action-specific.
+- **Notifications:** Existing shared inline feedback region remains single-message and deduplicated for success/error feedback; candidate selections use concise feedback rather than repeated candidate-specific toasts.
+- **Files changed:** `web/app.js`, `web/style.css`, `tests/smoke.sh`, `PROGRESS_LOG.md`.
+- **Commands:** `node --check web/app.js`, `bash -n tests/smoke.sh`, `git diff --check`, `make -j2` passed. `make test` passed: 244 checks, 0 failures (including new native-dialog absence and in-app component assertions).
+- **Security/privacy:** No backend routes, permissions, election transitions, or data structures changed in this task. Confirm text is inserted via `textContent`, preventing markup injection.
+- **Next exact task:** Review the reusable confirmation dialog visually at desktop/mobile and exercise keyboard Escape/Enter plus each confirmation path in a browser.
+
+### 2026-11-29 --- Codex --- Mobile responsiveness pass
+
+- **Status:** Added a final responsive layer for navigation, admin filters/actions, account forms, organization/user cards, password dialogs, reusable confirmations, notifications, and narrow-screen overflow. Existing palette and component behavior retained.
+- **Visual verification:** Authenticated admin page rendered in headless Chrome at 1440x950, 768x1024, 390x844, and 320x740. `document.documentElement.scrollWidth` equaled `innerWidth` at each viewport. Inspected the 390 px screenshot; navigation and admin tabs use contained horizontal scrolling and the page itself does not overflow.
+- **Commands:** `node --check web/app.js`, `git diff --check`, `make -j2` passed. CSS-only changes after the prior 244-check test run; no backend behavior changed.
+- **Known gaps:** Populated voter dashboard and all dialogs have not been individually screenshot-tested at each viewport.
+- **Next exact task:** If requested, extend visual QA to populated voter and admin management tabs at 320 px; no observed page-level overflow remains.
+
+### 2026-11-29 --- Codex --- Role-wide dashboard and user-management consistency
+
+- **Status:** Applied shared role dashboard hierarchy to observer pages (read-only workspace header, elections and audit sections); audit rows now carry responsive labels. Voter dashboards, admin dashboards and account settings continue using the same shared brand controls and responsive system. User-management table now has explicit column sizing/alignment and balanced action grid. Replaced permanent "Disable first to delete" text with a disabled Delete action that explains the prerequisite through title and accessible label; enabled accounts retain the existing disable-then-delete backend workflow.
+- **Files changed:** `web/app.js`, `web/style.css`, `tests/smoke.sh`, `PROGRESS_LOG.md`.
+- **Commands:** `node --check web/app.js`, `bash -n tests/smoke.sh`, `git diff --check`, `make -j2` passed.
+- **Tests:** `make test` passed: 248 checks, 0 failures, including auth/role scoping, observer read-only access, account disable/delete, eligibility, election lifecycle, and responsive UI source assertions.
+- **Security/business logic:** No backend routes, schema, permissions, or account deletion rules changed. Disabled-state explanation is informational and does not alter authorization.
+- **Next exact task:** Visual browser QA of populated observer and user-management pages at tablet and mobile widths when desired.
+
+### 2026-11-29 --- Codex --- Website-wide scoped interface redesign
+
+- **Status:** Added a unified scoped design treatment to voter dashboard, election discovery and detail, candidate profile, observer workspace, account settings, forced password-change, and organization-admin election management. Reworked observer content hierarchy and audit row labels. Redesigned the Administration Users pane with aligned table columns, reusable action sizing, and mobile row cards. Removed permanent disable-first helper text; active-account Delete remains disabled with an accessible explanation.
+- **Frozen views:** No markup or newly added page-level selectors for Home, main Administration dashboard, About, Results, Registration, or Login. The Users pane is the explicitly requested exception inside Administration.
+- **Role/access audit:** `dashboardPath`, route guards, and backend tests show voters and observers do not have access to `/api/users`; they remain on voter/observer surfaces. User-management actions remain platform/org-admin only according to existing server checks. No access was granted.
+- **Files changed:** `web/app.js`, `web/style.css`, `tests/smoke.sh`, `PROGRESS_LOG.md`.
+- **Tests:** `make test` passed 250 checks, 0 failures, including auth, voter/observer access, organization scoping, user enable/disable/delete, election lifecycle, voting, and purge workflows. `make -j2`, `node --check web/app.js`, `bash -n tests/smoke.sh`, and `git diff --check` passed.
+- **Data/business logic:** No schema, route, authentication, permission, or business-rule changes. Interfaces render existing API data.
+- **Known limitation:** Browser screenshots were not captured for every redesigned route in this pass. Test suite verifies role behavior and static UI hooks; responsive styles are scoped and breakpoint-based.
+- **Next exact task:** If continuing, capture populated voter, observer, account-settings, election-detail, and admin-user views at desktop/tablet/mobile sizes and correct any specific visual defects.
