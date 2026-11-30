@@ -1932,3 +1932,14 @@
 - **Security/privacy implications:** Existing authorization and server-side deletion restrictions are unchanged. Browser verification used dummy users in a temporary database; project runtime data was not used.
 - **Known gaps:** Mobile user cards remain taller than desktop rows because they present seven labeled fields per user; their label/value pairs are compact and actions remain horizontal. No automated visual test is committed; browser check script and screenshots are temporary artifacts.
 - **Next exact task:** Review this table with owner-provided production-like sample data if needed; no known functional follow-up remains.
+
+### 2026-11-30 --- Codex --- Unify navbar appearance across routes and roles
+
+- **Status:** Removed route-dependent navbar styling and unified the Profile, Login, Get started, and Log out control presentation across pages. Role-specific navigation links remain unchanged.
+- **Summary:** `navHtml()` now always emits the same `.topnav` class, so Home, Administration, Elections, How it works, Results, About, and role dashboards share the same navbar style. Removed `.topnav-refined` overrides that changed Profile/Log out colors, dimensions, and backgrounds. Kept the Get started directional icon on every route so the header composition no longer shifts by page.
+- **Files changed:** `web/app.js`, `web/style.css`, `PROGRESS_LOG.md`.
+- **Rendered verification:** Ran the application with temporary platform-admin, organization-admin, voter, and observer accounts in headless Chrome. Across 13 role/route samples, Profile computed consistently at 44 px high, 9 px radius, 8×12 px padding, and the same translucent background. Routes sampled included Home, Administration, Elections, How it works, Results, About, Voter dashboard, and Observer view.
+- **Commands and tests:** `make -j2` passed (up to date); `node --check web/app.js`, `git diff --check`, and temporary browser script syntax checks passed. `make test` passed: 250 checks, 0 failures.
+- **Security/privacy implications:** Styling/markup only. Role-specific link visibility and server-side route permissions were not changed. Browser verification used temporary sample accounts and a temporary SQLite database.
+- **Known gaps:** No known navbar inconsistency remains in the sampled routes. Active-page indicators still change appearance intentionally to show the current location.
+- **Next exact task:** None required; optionally review any route or viewport where the owner still sees a mismatch.

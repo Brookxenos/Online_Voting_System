@@ -244,12 +244,11 @@ const app = document.getElementById('app');
 
 function navHtml() {
   const u = state.user;
-  const preserveFrozenNavArrow = ['home','about','login','register','results','resultsIndex'].includes(state.view);
   const links = [['#/', 'Home'], ['#/elections', 'Elections'], ['#/how-it-works', 'How it works'], ['#/results', 'Results'], ['#/about', 'About']];
   if (u && u.role === 'voter') links.splice(1, 0, ['#/dashboard', 'Dashboard']);
   if (u && (u.role === 'org_admin' || u.role === 'platform_admin')) links.splice(1, 0, ['#/admin', 'Administration']);
   if (u && u.role === 'observer') links.splice(1, 0, ['#/observer', 'Observer view']);
-  let html = `<nav class="topnav${preserveFrozenNavArrow ? '' : ' topnav-refined'}" aria-label="Main navigation">`;
+  let html = '<nav class="topnav" aria-label="Main navigation">';
   html += '<a class="brand" href="#/" aria-label="ElectraVote home"><img class="brand-logo-image" src="/assets/electravote-logo-light.png" alt="ElectraVote"></a>';
   html += '<div class="nav-links">';
   for (const [href, label] of links) {
@@ -268,7 +267,7 @@ function navHtml() {
     html += '<button class="btn btn-link nav-profile-action" id="btn-logout"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3H4.5A1.5 1.5 0 0 0 3 4.5v11A1.5 1.5 0 0 0 4.5 17H8M11 6l4 4-4 4M7 10h8"/></svg><span>Log out</span></button>';
   } else {
     html += '<a class="btn btn-link nav-signin" href="#/login">Log in</a>';
-    html += `<a class="btn btn-primary nav-start" href="#/register">Get started${preserveFrozenNavArrow ? ' ' + arrowIcon() : ''}</a>`;
+    html += `<a class="btn btn-primary nav-start" href="#/register">Get started ${arrowIcon()}</a>`;
   }
   html += '</div></nav>';
   return html;

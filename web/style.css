@@ -3546,24 +3546,6 @@ img, svg, video, canvas { max-width:100%; }
 }
 .admin-dashboard #tab-users .admin-search-field input { width:100%;padding-left:38px; }
 .admin-dashboard #tab-users .admin-user-actions .btn { min-height:40px; }
-.topnav-refined .nav-user .btn {
-  min-height:40px;
-  padding:8px 12px;
-  border-radius:9px;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:7px;
-  font-size:.84rem;
-  box-shadow:none;
-  transform:none;
-}
-.topnav-refined .nav-user .btn-primary { border:1px solid #087d77;background:#087d77;color:#fff; }
-.topnav-refined .nav-user .btn-link { border:1px solid #d5e0dd;background:#fff;color:#29433e; }
-.topnav-refined .nav-user .btn:hover { box-shadow:0 2px 7px rgba(7,93,87,.12); }
-.topnav-refined .nav-user .btn:focus-visible { outline:3px solid rgba(8,125,119,.22);outline-offset:2px; }
-.topnav-refined .nav-user .btn:disabled { border-color:#d8e1de;background:#f0f3f2;color:#7d8985;opacity:1;cursor:not-allowed; }
-.topnav-refined .nav-user .nav-profile-action svg { width:17px;height:17px;flex:0 0 17px; }
 .admin-dashboard #tab-orgs .ui-icon { width:16px;height:16px;flex:0 0 16px; }
 .admin-dashboard #tab-orgs .btn {
   min-height:40px;padding:9px 14px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
