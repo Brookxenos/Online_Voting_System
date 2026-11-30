@@ -120,6 +120,11 @@ The default database is `data/openvote.db`. SQLite uses WAL mode and can have
 storage with restrictive ownership/permissions. Do not delete sidecars by
 hand.
 
+Before publishing or deploying a source checkout, review the repository's
+tracked `data/` files and configure `OV_DATA_DIR` or `OV_DB_FILE` to the
+intended restricted persistent location. Never overwrite an existing database
+or reuse production data for tests.
+
 - For a simple filesystem copy, stop the application cleanly first, then copy
   the database and any sidecars together to access-restricted backup storage.
 - For a live backup, use SQLite's supported backup API/tooling; the application

@@ -3,6 +3,10 @@
 The server exposes JSON endpoints under `/api/`. Success responses use
 `{"ok":true,...}`; failures use `{"ok":false,"error":"..."}`. Sessions use
 the HttpOnly `ov_session` cookie. Do not trust a role supplied by a client.
+Treat route methods and paths, request/response fields, status codes, cookie
+behavior, and role-based visibility as compatibility contracts. The live
+handlers are registered in `src/api.cpp`; compare changes there with this
+reference and the frontend API calls in `web/app.js`.
 
 ## Authentication and account
 

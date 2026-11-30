@@ -2,7 +2,7 @@
 #define MODELS_H
 
 //
-// OpenVote domain models. All records are persisted in the SQL database
+// ElectraVote domain models. All records are persisted in the SQL database
 // (see store.h / db.h); the structs below mirror the schema.
 //
 

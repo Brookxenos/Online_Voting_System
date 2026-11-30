@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# OpenVote integration smoke tests.
+# ElectraVote integration smoke tests.
 # Exercises the running backend end-to-end over HTTP: authentication,
 # authorization, election lifecycle, eligibility, voting, concurrency,
 # results publication, audit hygiene and rate limiting.

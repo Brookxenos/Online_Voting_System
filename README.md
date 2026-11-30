@@ -55,8 +55,9 @@ make -j2
 
 The server defaults to `127.0.0.1:8080`; open <http://localhost:8080>. Use
 `./start.sh 9000` to select another port. Ctrl+C stops a foreground server.
-The default database is `data/openvote.db`; set `OV_DATA_DIR` to choose a
-persistent data directory. See the deployment guide for all supported
+The default database is `data/openvote.db`; this established filename is
+retained for compatibility. Set `OV_DATA_DIR` to choose a persistent data
+directory. See the deployment guide for all supported
 configuration and HTTPS reverse-proxy instructions.
 
 On a fresh interactive run, an initial random admin password is shown once in
@@ -82,9 +83,6 @@ tests at the runtime database.
 - [System architecture and developer guide](docs/SYSTEM_ARCHITECTURE.md)
 - [Deployment guide](docs/DEPLOYMENT_GUIDE.md)
 - [API reference](API.md)
-- [Detailed build/run notes](HOW_TO_RUN.txt)
-- [Project context and security boundaries](PROJECT_CONTEXT.md)
-- [Development handoff log](PROGRESS_LOG.md)
 
 ## Security and deployment limits
 

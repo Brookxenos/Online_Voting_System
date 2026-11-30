@@ -453,7 +453,7 @@ tbody tr:hover { background: var(--surface-2); }
 }
 
 /* ==========================================================================
-   OpenVote app shell (top navigation, pills, banners, toasts, etc.)
+   ElectraVote app shell (top navigation, pills, banners, toasts, etc.)
    ========================================================================== */
 
 .skip-link {
@@ -1035,7 +1035,7 @@ a { text-underline-offset: .18em; }
   .btn-row > .btn { flex: 1 1 auto; }
 }
 
-/* OpenVote premium identity and responsive product surfaces */
+/* ElectraVote identity and responsive product surfaces */
 :root {
   color-scheme: light;
   --brand-ink: #212121;
@@ -1430,7 +1430,7 @@ body {
 input:focus,select:focus,textarea:focus { border-color:var(--brand-blue); box-shadow:0 0 0 4px rgba(15,98,146,.14); }
 a:focus-visible,button:focus-visible,[tabindex]:focus-visible { outline-color:var(--brand-blue); }
 
-/* Restore the previous OpenVote teal palette while keeping ElectraVote branding. */
+/* Preserve ElectraVote's teal palette across product surfaces. */
 :root {
   --brand-ink:#0B0C10;
   --brand-dark:#1F2833;
@@ -1566,7 +1566,7 @@ a:hover { color:#45A29E; }
   .topnav { background:#1F2833; }
 }
 
-/* OpenVote palette from the user's Coolors link. */
+/* ElectraVote palette. */
 :root {
   color-scheme:dark;
   --brand-ink:#212121;
@@ -2277,7 +2277,7 @@ input,select,textarea { max-width:100%; }
   .topnav .nav-user #btn-logout:hover { transform:none;transition:none; }
 }
 
-/* OpenVote Stage 1 interfaces */
+/* ElectraVote interfaces */
 .topnav .brand-mark { display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--brand-teal);color:#FFFFFA;font-size:1.2rem;font-weight:800; }
 .brand-logo-image { display:block;width:166px;max-width:34vw;height:auto;object-fit:contain; }
 .login-brand-image { display:block;width:190px;max-width:60%;height:auto;margin:0 0 24px;object-fit:contain; }

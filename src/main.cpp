@@ -218,7 +218,7 @@ int main(int argc, char** argv) {
         registerApiRoutes(server, store, cfg);
         g_server = &server;
 
-        std::cout << "[main] OpenVote starting\n"
+        std::cout << "[main] ElectraVote starting\n"
                   << "[main]   address  = " << bindAddress << "\n"
                   << "[main]   port     = " << port << "\n"
                   << "[main]   web dir  = " << webDir << "\n"
