@@ -42,6 +42,12 @@ bool validUsername(const std::string& s) {
     for (unsigned char c : s) if (!std::isalnum(c) && c != '_' && c != '.' && c != '-') return false;
     return true;
 }
+std::string normalizedLoginName(const std::string& s) {
+    std::string normalized = s;
+    std::transform(normalized.begin(), normalized.end(), normalized.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return normalized;
+}
 bool validPassword(const std::string& s) { return s.size() >= 8 && s.size() <= 256; }
 }
 
@@ -73,7 +79,7 @@ AuthService::RegisterResult AuthService::registerVoter(const std::string& userna
 
 AuthService::LoginResult AuthService::login(const std::string& username, const std::string& password,
         const std::string& clientIp, int sessionHours) {
-    const auto key = "login|" + clientIp + "|" + username;
+    const auto key = "login|" + clientIp + "|" + normalizedLoginName(username);
     if (limited(key)) {
         store_.addAudit(username, "LOGIN_RATE_LIMITED", 0, "");
         return {false, true, {}, {}};

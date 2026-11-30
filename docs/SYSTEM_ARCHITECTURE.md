@@ -22,8 +22,9 @@ flowchart LR
 ## Request and API routing
 
 - `src/http.cpp` parses HTTP requests, limits request headers/body, applies
-  socket timeouts, dispatches method/path routes, serves static assets, and
-  returns common security/cache headers.
+  socket timeouts, dispatches method/path routes, serves static assets, rejects
+  cross-origin state-changing requests when browser origin/fetch metadata is
+  present, and returns common security/cache headers.
 - `src/api.cpp` registers `/api/` routes. It derives users from the
   `ov_session` cookie through `AuthService`; role information from request
   bodies is not trusted.

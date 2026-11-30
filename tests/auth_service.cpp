@@ -22,6 +22,17 @@ int main() {
           "registration creates voter");
     auto duplicate = auth.registerVoter("authvoter", "", "password123", "auth-test-ip-2");
     check(duplicate.status == AuthService::RegisterStatus::DuplicateUsername, "duplicate registration rejected");
+    auto duplicateCase = auth.registerVoter("AUTHVOTER", "Another Auth Voter", "password123", "auth-test-ip-3");
+    check(duplicateCase.status == AuthService::RegisterStatus::DuplicateUsername,
+          "case-insensitive duplicate registration rejected");
+
+    AuthService::LoginResult caseVariantAttempt;
+    for (int i = 0; i < 6; ++i) {
+        const std::string variant = (i % 2 == 0) ? "authvoter" : "AUTHVOTER";
+        caseVariantAttempt = auth.login(variant, "wrong-password", "auth-test-case-variant-ip", 1);
+    }
+    check(caseVariantAttempt.limited,
+          "login throttle groups case-insensitive username variants");
     auto login = auth.login("authvoter", "password123", "auth-test-login", 1);
     check(login.ok && !login.token.empty(), "login creates session token");
     check(auth.userForSession(login.token).has_value(), "session token validates");
@@ -97,6 +108,8 @@ int main() {
     check(reg2.status == AuthService::RegisterStatus::Ok, "second voter registration succeeds");
     check(!store.updateUsername(reg2.user.id, "authvoter-renamed"),
           "updating username to duplicate handle is rejected");
+    check(!store.updateUsername(reg2.user.id, "AUTHVOTER-RENAMED"),
+          "updating username to a case-insensitive duplicate handle is rejected");
 
     if (failures) std::cerr << failures << " auth service checks failed\n";
     std::remove(path.c_str());

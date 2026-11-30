@@ -12,6 +12,7 @@
 #include <iostream>
 #include <cstring>
 #include <algorithm>
+#include <cctype>
 
 // ---------------------------------------------------------------------------
 // Request / Response helpers
@@ -69,6 +70,38 @@ std::string urlDecode(const std::string& s) {
     }
     return out;
 }
+
+namespace {
+std::string lowerAscii(std::string value) {
+    std::transform(value.begin(), value.end(), value.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return value;
+}
+
+bool isStateChangingMethod(const std::string& method) {
+    return method == "POST" || method == "PUT" || method == "PATCH" || method == "DELETE";
+}
+
+bool sameOriginMutation(const HttpServer::Request& req) {
+    if (!isStateChangingMethod(req.method)) return true;
+    if (lowerAscii(req.header("sec-fetch-site")) == "cross-site") return false;
+
+    const std::string origin = req.header("origin");
+    if (origin.empty()) return true; // Preserve non-browser API clients; cookie SameSite remains enforced by browsers.
+    if (origin == "null") return false;
+
+    const auto scheme = origin.find("://");
+    if (scheme == std::string::npos) return false;
+    const std::string protocol = lowerAscii(origin.substr(0, scheme));
+    if (protocol != "http" && protocol != "https") return false;
+    const std::string authority = origin.substr(scheme + 3);
+    if (authority.empty() || authority.find_first_of("/?#@") != std::string::npos) return false;
+
+    std::string host = req.header("host");
+    while (!host.empty() && std::isspace(static_cast<unsigned char>(host.back()))) host.pop_back();
+    return !host.empty() && lowerAscii(authority) == lowerAscii(host);
+}
+} // namespace
 
 // ---------------------------------------------------------------------------
 // Server lifecycle
@@ -298,6 +331,13 @@ std::vector<std::string> HttpServer::splitPath(const std::string& path) {
 }
 
 HttpServer::Response HttpServer::dispatch(Request& req) {
+    if (!sameOriginMutation(req)) {
+        Response r;
+        r.status = 403; r.statusText = "Forbidden";
+        r.body = "{\"ok\":false,\"error\":\"Cross-origin request rejected\"}";
+        return r;
+    }
+
     // Path-parameter matching needs a non-const params map.
     for (const auto& r : routes_) {
         if (r.method != req.method) continue;

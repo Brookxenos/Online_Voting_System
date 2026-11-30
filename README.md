@@ -83,6 +83,7 @@ tests at the runtime database.
 - [System architecture and developer guide](docs/SYSTEM_ARCHITECTURE.md)
 - [Deployment guide](docs/DEPLOYMENT_GUIDE.md)
 - [API reference](API.md)
+- [Security audit and remaining risks](SECURITY_AUDIT.md)
 
 ## Security and deployment limits
 

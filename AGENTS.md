@@ -31,4 +31,5 @@ when older documentation conflicts with it.
 At completion, summarize the implementation, files changed, actual build and
 test results, security/privacy implications, known gaps, and a recommended
 next task. Keep project status and operational limitations in maintained
-project documentation; do not add generated progress logs.
+project documentation; do not add generated progress logs unless the project
+owner explicitly requests one.

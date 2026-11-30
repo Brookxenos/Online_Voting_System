@@ -62,6 +62,10 @@ UserService::Result UserService::update(const User& actor, long long id, const s
     auto target = repository_.find(id);
     if (!target || target->deleted) return {Status::NotFound, {}};
     if (!mayManage(actor, *target)) return {Status::Forbidden, {}};
+    // Keep the last enabled platform administrator in place. Otherwise the
+    // public one-time bootstrap route could become available again mid-run.
+    if (actor.role == "platform_admin" && actor.id == id && role != "platform_admin")
+        return {Status::Forbidden, {}};
     if (name.empty() || name.size() > 100 || !validRole(role)) return {Status::Invalid, {}};
     if (actor.role == "org_admin" && role == "platform_admin") return {Status::Forbidden, {}};
     const long long nextOrg = actor.role == "org_admin" ? actor.orgId

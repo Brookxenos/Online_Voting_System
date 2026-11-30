@@ -80,11 +80,22 @@ check "serves the shared custom checkbox style" "label.check-label" "$(jget /sty
 check "custom checkbox retains visible keyboard focus" "input[type=\"checkbox\"]:focus-visible" "$(jget /style.css)"
 check "serves ElectraVote logo asset" "Content-Type: image/png" "$(curl -s "$BASE/assets/electravote-logo.png" -D - -o /dev/null | tr -d '\r')"
 check "serves ElectraVote favicon" "Content-Type: image/png" "$(curl -s "$BASE/favicon.png" -D - -o /dev/null | tr -d '\r')"
-check "login sets cookie" "ov_session" "$(jpost /api/auth/login '{"username":"admin","password":"'$ADMIN_PW'"}' -c "$TMP/admin.jar" -D - | tr -d '\r')"
+check "static traversal cannot read outside web root" "Forbidden" "$(curl --path-as-is -s "$BASE/%2e%2e/data/openvote.db")"
+check "login sets cookie" "ov_session" "$(jpost /api/auth/login '{"username":"admin","password":"'$ADMIN_PW'"}' -H "Origin: http://$BASE" -c "$TMP/admin.jar" -D - | tr -d '\r')"
 check "wrong password rejected (uniform message)" "Invalid username or password" \
   "$(jpost /api/auth/login '{"username":"admin","password":"nope-nope"}')"
 check "me requires session" "Not authenticated" "$(jget /api/me)"
 check "me works with session" "platform_admin" "$(jget /api/me -b "$TMP/admin.jar")"
+check "cross-origin logout request is rejected" "Cross-origin request rejected" \
+  "$(jpost /api/auth/logout '{}' -H 'Origin: https://attacker.invalid' -b "$TMP/admin.jar")"
+check "rejected cross-origin request preserves session" '"role":"platform_admin"' \
+  "$(jget /api/me -b "$TMP/admin.jar")"
+check "cross-site Fetch Metadata is rejected" "Cross-origin request rejected" \
+  "$(jpost /api/auth/logout '{}' -H 'Sec-Fetch-Site: cross-site' -b "$TMP/admin.jar")"
+check "rejected cross-site request preserves session" '"role":"platform_admin"' \
+  "$(jget /api/me -b "$TMP/admin.jar")"
+check "SQL injection login payload is treated as an invalid username" "Invalid username or password" \
+  "$(jpost /api/auth/login '{"username":"\u0027 OR 1=1 --","password":"password123"}')"
 
 echo "-- registration and login --"
 check "registration unavailable until an organization enables it" "Registration is not available" \
@@ -93,6 +104,10 @@ check "registration unavailable until an organization enables it" "Registration 
 echo "-- organizations and RBAC --"
 check "admin creates org A" '"slug":"org-a"' \
   "$(jpost /api/orgs '{"name":"Org A","slug":"org-a"}' -b "$TMP/admin.jar")"
+check "last platform admin cannot demote own account" "Access denied" \
+  "$(jpost /api/users/1 '{"displayName":"Platform Administrator","role":"voter","orgId":1}' -b "$TMP/admin.jar")"
+check "bootstrap remains closed while the platform admin is enabled" '"needsSetup":false' \
+  "$(jget /api/bootstrap/status)"
 echo "-- registration and login --"
 check "register voter" '"role":"voter"' \
   "$(jpost /api/auth/register '{"username":"voterA","password":"password123","displayName":"Voter A"}')"
@@ -344,6 +359,8 @@ check "open election configuration is rejected" "Only draft elections can be edi
   "$(jpost /api/elections/1 '{"name":"Late edit"}' -b "$TMP/admin.jar")"
 check "opted-in election appears in public discovery" '"name":"Election A1"' \
   "$(jget '/api/public/elections?q=Election&status=open&limit=10&offset=0')"
+check "SQL injection search term is treated literally" '"elections":[]' \
+  "$(jget '/api/public/elections?q=%27%20OR%201%3D1--&limit=10&offset=0')"
 check "public election detail contains candidates but no voter state" '"name":"Alice"' \
   "$(jget /api/public/elections/1)"
 check "candidate change after open rejected" "draft" \

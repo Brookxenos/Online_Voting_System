@@ -309,21 +309,36 @@ Store::DeleteOrganizationResult Store::deleteOrganizationSafely(long long id) {
 // ---------------------------------------------------------------------------
 
 Store::CreateUserResult Store::createUser(User& user) {
-    if (user.orgId != 0 && !getOrganization(user.orgId)) return CreateUserResult::OrgNotFound;
+    CreateUserResult result = CreateUserResult::Ok;
     try {
-        db_.exec(
-            "INSERT INTO users(username,display_name,password_hash,role,org_id,national_id,disabled,created_at) "
-            "VALUES(?,?,?,?,?,?,0,?)",
-            {user.username, user.displayName, user.passwordHash, user.role,
-             user.orgId == 0 ? DbValue::null() : DbValue(user.orgId), user.nationalId, nowIso()});
+        db_.tx([&] {
+            if (user.orgId != 0 && !getOrganization(user.orgId)) {
+                result = CreateUserResult::OrgNotFound;
+                return;
+            }
+            // Login lookup is case-insensitive. Apply the same identity rule
+            // here, inside an IMMEDIATE transaction, to prevent case-variant
+            // accounts from shadowing each other or racing during creation.
+            const auto existing = db_.query(
+                "SELECT id FROM users WHERE LOWER(username)=LOWER(?)", {user.username});
+            if (!existing.empty()) {
+                result = CreateUserResult::DuplicateUsername;
+                return;
+            }
+            db_.exec(
+                "INSERT INTO users(username,display_name,password_hash,role,org_id,national_id,disabled,created_at) "
+                "VALUES(?,?,?,?,?,?,0,?)",
+                {user.username, user.displayName, user.passwordHash, user.role,
+                 user.orgId == 0 ? DbValue::null() : DbValue(user.orgId), user.nationalId, nowIso()});
+            user.id = db_.lastInsertId();
+            user.createdAt = nowIso();
+        });
     } catch (const std::runtime_error&) {
-        // UNIQUE constraint on username (or another constraint failure).
-        auto rows = db_.query("SELECT id FROM users WHERE username=?", {user.username});
+        // Preserve the duplicate result if a concurrent/external writer wins.
+        auto rows = db_.query("SELECT id FROM users WHERE LOWER(username)=LOWER(?)", {user.username});
         return rows.empty() ? CreateUserResult::OrgNotFound : CreateUserResult::DuplicateUsername;
     }
-    user.id = db_.lastInsertId();
-    user.createdAt = nowIso();
-    return CreateUserResult::Ok;
+    return result;
 }
 
 std::optional<User> Store::findUserByUsername(const std::string& username) {
@@ -339,11 +354,22 @@ std::optional<User> Store::findUserByDisplayName(const std::string& displayName)
 }
 
 bool Store::updateUsername(long long userId, const std::string& username) {
-    auto existing = db_.query("SELECT id FROM users WHERE LOWER(username)=LOWER(?) AND id!=? AND deleted=0",
-                              {username, std::to_string(userId)});
-    if (!existing.empty()) return false;
-    db_.exec("UPDATE users SET username=? WHERE id=?", {username, std::to_string(userId)});
-    return true;
+    bool updated = false;
+    try {
+        db_.tx([&] {
+            auto existing = db_.query(
+                "SELECT id FROM users WHERE LOWER(username)=LOWER(?) AND id!=? AND deleted=0",
+                {username, std::to_string(userId)});
+            if (!existing.empty()) return;
+            db_.exec("UPDATE users SET username=? WHERE id=?", {username, std::to_string(userId)});
+            updated = true;
+        });
+    } catch (const std::runtime_error& error) {
+        if (std::string(error.what()).find("UNIQUE constraint failed") != std::string::npos)
+            return false;
+        throw;
+    }
+    return updated;
 }
 
 std::optional<User> Store::findUserById(long long id) {
