@@ -1,3 +1,5 @@
 # Local build outputs
 *.o
 /voting_server
+.agents/
+.vscode/
